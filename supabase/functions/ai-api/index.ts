@@ -70,7 +70,7 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { table: { type: "string" }, filter: { type: "string", description: "선택. 예: col=eq.records&order=id.desc" }, columns: { type: "string", description: "선택. 기본 *" }, limit: { type: "number", description: "기본 50, 최대 1000" } }, required: ["table"] } },
   { name: "insert", description: "표에 새 줄을 넣습니다. rows는 객체 하나 또는 배열. 넣은 줄을 돌려줍니다.",
     inputSchema: { type: "object", properties: { table: { type: "string" }, rows: { description: "객체 또는 객체 배열" } }, required: ["table", "rows"] } },
-  { name: "update", description: "조건에 맞는 줄을 고칩니다. filter는 꼭 필요합니다(예: id=eq.123). 고친 줄을 돌려줍니다.",
+  { name: "update", description: "id가 정확히 일치하는 한 줄만 고칩니다. filter는 id=eq.<값> 하나만 허용합니다(예: id=eq.123). 여러 줄이 맞으면 변경 없이 실패합니다. 고친 줄을 돌려줍니다.",
     inputSchema: { type: "object", properties: { table: { type: "string" }, filter: { type: "string" }, patch: { type: "object" } }, required: ["table", "filter", "patch"] } },
   { name: "call_function", description: "DB 함수를 부릅니다. 예: stock_set {p_code, p_qty}, safety_status {}, ec_group {...}",
     inputSchema: { type: "object", properties: { name: { type: "string" }, args: { type: "object" } }, required: ["name"] } },
@@ -121,8 +121,12 @@ async function runTool(name: string, a: Record<string, any>, s: { uid: string; a
       return await call("POST", a.table, a.rows, "return=representation");
     case "update":
       if (!okName(a.table)) throw new Error("표 이름이 올바르지 않습니다");
-      if (!a.filter || !String(a.filter).includes("=")) throw new Error("filter가 필요합니다 (예: id=eq.123)");
-      return await call("PATCH", `${a.table}?${String(a.filter).replace(/^[?&]/, "")}`, a.patch, "return=representation");
+      // 숫자·UUID·문자 ID만 허용. 추가 조건, 범위, URL 인코딩 우회는 받지 않음.
+      if (typeof a.filter !== "string" || !/^[?&]?id=eq\.[A-Za-z0-9_-]+$/.test(a.filter))
+        throw new Error("filter는 id=eq.<값> 하나만 가능합니다 (예: id=eq.123)");
+      // ID가 여러 줄에 있더라도 DB 트랜잭션에서 거부. 지원하지 않는 서버도 strict로 실패.
+      return await call("PATCH", `${a.table}?${a.filter.replace(/^[?&]/, "")}`, a.patch,
+        "return=representation, handling=strict, max-affected=1");
     case "call_function":
       if (!okName(a.name)) throw new Error("이 함수는 부를 수 없습니다");
       return await call("POST", `rpc/${a.name}`, a.args ?? {});

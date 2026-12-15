@@ -58,9 +58,15 @@ http_headers = { "x-api-key" = "여기에_키" }
 | `list_tables` | 쓸 수 있는 표 설명 |
 | `select` | 읽기. `table`, `filter`(예: `col=eq.products`), `columns`, `limit` |
 | `insert` | 새 줄 넣기. `table`, `rows` |
-| `update` | 고치기. `table`, `filter`(필수, 예: `id=eq.123`), `patch` |
+| `update` | 한 줄 고치기. `table`, `filter`(필수, `id=eq.<값>` 하나만), `patch` |
 | `call_function` | DB 함수 부르기. `name`, `args` (예: `stock_set`) |
 | `work_*` | AI 작업 공간 (아래) |
+
+`update`의 ID는 영문·숫자·밑줄·하이픈만 허용합니다(UUID 포함). 앞의 `?` 또는 `&` 하나는 생략해도 됩니다. 범위 조건(`id=gt.0`), 여러 ID, 추가 조건·URL 인코딩은 거부합니다. 맞는 줄이 없으면 빈 배열을 돌려줍니다.
+
+DB 요청에 `Prefer: return=representation, handling=strict, max-affected=1`을 보내므로, 같은 ID가 여러 줄에 있어도 전체 변경을 취소하고 오류를 돌려줍니다. PostgREST v13 이상이 필요합니다. 지원하지 않는 서버에서는 제한을 풀고 재시도하지 말고 서버 버전을 확인하세요. 일반 API와 `call_function`의 동작은 이 MCP `update` 제한과 별개입니다.
+
+검증: 저장소에서 `node --test tests/ai-api-update.test.mjs` (Node.js 24 이상). 실제 DB를 바꾸지 않고 MCP 요청부터 REST 요청까지 확인합니다. 배포 후에는 별도 시험 환경에서 여러 줄 변경의 취소도 확인하세요.
 
 MCP에는 지우기 도구가 없습니다 (실수 방지). 지우기는 일반 API 또는 웹사이트에서.
 
