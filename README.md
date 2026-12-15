@@ -1,0 +1,53 @@
+# 금호정공 사내 업무 시스템
+
+금호정공(김해, 자동차 플라스틱 사출) 사내 업무용 웹사이트입니다.
+주소: https://kumhojin.github.io/kumho/ (휴대폰 홈 화면에 추가해 앱처럼 사용 가능)
+
+## 구성
+
+| 부분 | 내용 |
+|---|---|
+| 화면 | `index.html` (화면 구조) · `css/app.css` · `js/*.js` (기능별 파일) |
+| 별도 화면 | `qrin.html` (QR 입고현황) · `qrlabel.html` (QR 라벨 인쇄) |
+| 데이터 | Supabase 프로젝트 `website` (서울 리전) |
+| 배포 | GitHub Pages — `main` 브랜치에 올리면 자동 반영 |
+| 외부 라이브러리 | supabase-js 2.57.4 · SheetJS(xlsx) · jsPDF · qrcode-generator · JSZip (CDN) |
+
+빌드 과정 없음. HTML/CSS/JS 파일을 그대로 배포합니다.
+
+## 화면(메뉴)과 파일
+
+| 화면 | 파일 | 주요 데이터 |
+|---|---|---|
+| 로그인 · 계정 관리 · 권한 | `auth.js`, `supabase-client.js` | `profiles` |
+| 대시보드 (일정 · 클레임 요약 · 안전재고 알림) | `ui-dashboard.js` | `docs` |
+| 품목 관리 · 현재 재고 | `ui-items.js` | `docs`(products/iteminfo/itemoff), `stock_now` |
+| 재고 | `ui-inventory.js` | `docs`(stock) |
+| 창고별 재고 | `ui-warehouse.js` | `stock_wh` |
+| 안전재고 | `ui-safety.js`, `sql/safety_recalc_core.sql` | `safety_stock`, `safety_settings`, `sales_monthly` |
+| 생산 · 사상반 · 요청 | `ui-production.js` | `docs`(records/transfers/requests) |
+| 수주 · 납기 · 거래처 | `ui-orders.js` | `orders`, `partners` |
+| 출하 | `ui-shipping.js` | `docs` |
+| 전표 | `ui-slips.js` | `docs`(slips) |
+| 이카운트 | `ui-ecount.js` | — |
+| 거래 내역 · 자료 가져오기 · 변경 기록 | `ui-history.js` | `ec_imports`, `ec_lines`, `ec_line_prices`, `audit_log` |
+| 클레임 · 고객대응 | `ui-claims.js` | `docs` |
+| 시사출 | `ui-trials.js` | `docs` |
+| 게시판 | `ui-board.js` | `docs`(notices) |
+| 도우미 | `ui-bot.js` | — |
+| 공통 · 시작 | `core.js`, `boot.js`, `theme.js` | — |
+
+`docs` 테이블은 `col`(종류) + `data`(JSON) 형태로 여러 종류의 자료를 함께 보관합니다.
+
+## 권한
+
+- 가입하면 역할이 `none` → 관리자가 `user` / `worker` / `admin`으로 바꿔야 자료가 보임
+- 세부 권한은 `profiles.perm` (JSON)에 키로 저장: `safety`, `stockEdit`, `hr`, `price`, `import`, `history`, `item`, 팀별 보기/수정 등
+- 실제 권한 검사는 Supabase RLS 정책과 `has_key()`, `my_role()`, `is_lead()`, `can_edit()` 함수에서 함 (화면에서 숨기는 것만으로는 보안이 아님)
+- `worker`는 소속(사상반 · 자재 · 생산)에 따라 쓸 수 있는 자료가 정해짐
+
+## 수정할 때
+
+1. 파일 수정 후 `index.html`의 `?v=날짜` 버전을 올려야 휴대폰 캐시가 새로 받음
+2. DB 함수 · 정책을 바꾸면 그 SQL을 `sql/` 폴더에 기록
+3. 커밋 메시지는 한국어로, "화면: 바뀐 내용 (파일)" 형식
