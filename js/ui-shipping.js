@@ -27,7 +27,10 @@
     if(!k||!(v>0)) return; const m={...guides[pdest.value],[k]:v};
     if(await saveGuide(pdest.value,m)){document.getElementById('p-gitem').value='';document.getElementById('p-gper').value='';pstatus.textContent=`${k} 입수 ${v} 저장했습니다.`}});
   function fileToText(file){return file.arrayBuffer().then(buf=>{
-    if(/\.csv$/i.test(file.name)) return new TextDecoder().decode(buf);
+    if(/\.csv$/i.test(file.name)) {
+      try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}
+      catch(e){return new TextDecoder('euc-kr',{fatal:true}).decode(buf)}
+    }
     if(!window.XLSX) throw new Error('엑셀 읽기 도구를 불러오지 못했습니다.');
     const wb=XLSX.read(buf,{type:'array',cellDates:true});
     return wb.SheetNames.map(n=>`### 시트: ${n}\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n],{blankrows:false,dateNF:'yyyy-mm-dd'})).join('\n\n');

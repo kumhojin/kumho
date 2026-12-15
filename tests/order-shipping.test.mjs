@@ -14,7 +14,7 @@ function setup(){
   curItem:'order',go:id=>{context.curItem=id;state.goes.push(id)},
   confirm:()=>state.confirm,iso:d=>d.toISOString().slice(0,10),planDocId:'old-plan',
   db:{collection:()=>{writes.push('unexpected');throw Error('Unexpected write')}},
-  console,Date,Blob};
+  console,Date,Blob,TextDecoder};
  context.window.kumhoSB=()=>({from:table=>({select:columns=>({eq:(key,id)=>({maybeSingle:async()=>{
   reads.push({table,columns,key,id});if(state.defer)await state.defer;
   return {data:state.row,error:state.error};
@@ -93,4 +93,21 @@ test('CAN and CAC retain their established carton/pallet rules',()=>{
 test('missing packing guide remains a visible planning exception',()=>{
  const s=setup(),r=vm.runInContext(`plan(${JSON.stringify(s.input(base).products)},{},PDEST.CAN)`,s.context);
  assert.equal(r.missing[0],'TEST-A');assert.equal(r.items.length,0);
+});
+
+test('CSV reads UTF-8, BOM and Korean Windows CP949 without garbling',async()=>{
+ const s=setup(),expected='품번,수량\r\nTEST-A,70';
+ const variants=[new TextEncoder().encode(expected),new TextEncoder().encode('\ufeff'+expected),
+  Uint8Array.from([0xc7,0xb0,0xb9,0xf8,0x2c,0xbc,0xf6,0xb7,0xae,0x0d,0x0a,...Buffer.from('TEST-A,70')])];
+ for(const bytes of variants)assert.equal(await s.context.fileToText({name:'order.CSV',arrayBuffer:async()=>bytes.buffer}),expected);
+});
+test('CSV rejects broken byte sequences',async()=>{
+ const s=setup(); // Extended CP949 is checked in Chrome; Node ICU differs from the browser decoder.
+
+ await assert.rejects(s.context.fileToText({name:'bad.csv',arrayBuffer:async()=>Uint8Array.from([0xff]).buffer}));
+});
+test('Excel workbooks retain the XLSX reader path',async()=>{
+ const s=setup();let called=false;
+ s.context.XLSX=s.context.window.XLSX={read:()=>{called=true;return {SheetNames:['시험'],Sheets:{시험:{}}}},utils:{sheet_to_csv:()=> 'TEST-A,70'}};
+ assert.equal(await s.context.fileToText({name:'order.xlsx',arrayBuffer:async()=>new ArrayBuffer(0)}),'### 시트: 시험\nTEST-A,70');assert.equal(called,true);
 });
