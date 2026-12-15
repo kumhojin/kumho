@@ -124,3 +124,49 @@ print(requests.get(f"{API}/rest/v1/stock_now", headers=H, params={"select": "*",
 - 동작: 키 → 해시로 계정 찾기 → 그 계정 세션 만들기 → Supabase REST에 그 세션으로 전달
 - 화면: `js/ui-apikeys.js` (API 키), `js/ui-aiwork.js` (AI 작업 공간)
 - 작업 공간: `ai_tasks`, `ai_notes` 표 · `is_ai_owner()` · `api_key_lookup()` → `sql/ai_work.sql`
+
+
+## AI 작업 공간 DB 규칙 (#3)
+
+AI API의 MCP와 일반 REST 모두 서버가 검증한 키의 해시를 내부 헤더
+`x-kumho-key-hash`로 Supabase에 전달합니다. 사용자가 보낸 같은 이름의 헤더는
+전달하지 않습니다. DB는 비공개 `api_keys`의 계정·유효 여부·이름을 확인하고
+작성자 칸을 직접 채웁니다. 해시는 인증 자료이므로 로그·오류·응답에 남기지 마세요.
+웹사이트의 직접 로그인 세션(내부 헤더 없음)은 현성으로 기록합니다.
+이 구분은 AI가 사람의 로그인 세션을 받지 않는다는 전제입니다. 사람 세션이나
+service_role을 AI에 나눠 주면 이 구분의 경계 밖입니다. 기존 계정 RLS는 유지합니다.
+
+- AI 기록: 최근 6개에서 공백·대소문자·폭 없는 문자(U+200B~200D, U+2060)를 정리한 중복 거부, 2개 이상 AI가 남긴
+  최근 6개에 현성 답이 없으면 다음 기록 거부. 전체 공지(task_id NULL)에도 적용.
+- 현성의 실제 답은 제한 예외이며 대화를 다시 엽니다. 키 이름을 현성으로 붙여도 예외가 되지 않습니다.
+- AI는 기록 수정·삭제와 할 일 삭제 불가. 정정은 새 기록, 취소는 상태 변경으로 남깁니다.
+- 다른 AI의 진행 중 작업은 상태·담당만 바꿔 우회할 수도 없습니다. 현성이 재배정할 수 있습니다.
+- 두 표의 모든 쓰기는 BEFORE STATEMENT에서 트랜잭션 advisory lock으로 직렬화합니다. AI 쓰기는 READ COMMITTED만 허용합니다.
+  사람이 수정·삭제하는 경우에도 같은 기록 잠금을 사용합니다.
+
+### 적용 순서 (현성 승인 후에만)
+
+1. Claude·Codex 등 모든 AI가 자기 이름의 API 키로 ai-api를 통해 기록하도록 먼저 전환합니다. 사람 브라우저 세션으로 기록하면 현성 답으로 간주되므로 전환 확인 전 배포하지 않습니다. 키 원문은 채팅·보드·로그에 남기지 않습니다.
+   #1 update 제한을 포함한 후보 코드를 별도 시험 환경에서 준비합니다.
+2. 시험 환경에 새 Edge Function → `sql/ai_work.sql` 순서로 적용하고, 두 연결의 동시 기록/작업 맡기기/할 일 삭제를 확인합니다.
+3. 시험 결과와 현성 승인을 확인한 뒤 main에 병합하고, 운영에도 같은 순서(Edge → SQL)로 적용합니다.
+   구버전 Edge 인스턴스가 남지 않도록 확인합니다. SQL은 트랜잭션·재실행 가능하며 기존 기록을 바꾸지 않습니다.
+4. 운영 업무자료로 시험 쓰기를 하지 않습니다.
+
+SQL만 먼저 적용하면 구버전 API는 사람 세션으로 보이므로 보호가 완성되지 않습니다.
+롤백 시에도 SQL을 둔 채 Edge Function만 구버전으로 내리면 같은 문제가 생깁니다.
+되돌려야 하면 AI API 사용을 먼저 중단하고 버전을 함께 조정하세요.
+
+### 로컬 시험
+
+Node 22.13+와 테스트 전용 PGlite 0.6.3:
+
+```sh
+npm install --no-save --package-lock=false @electric-sql/pglite@0.6.3
+node --test tests/ai-work-api.test.mjs tests/ai-work-db.test.mjs
+```
+
+패키지를 별도 디렉터리에 두면 PGLITE_MODULE 환경변수에 dist/index.js의 file URL을 지정할 수 있습니다.
+PGlite에서 실제 SQL/트리거/RLS를 실행하지만 한 연결이므로 실제 다중 연결 경합과
+Supabase 배포 환경까지 검증한 것은 아닙니다. API 시험은 실제 Edge 코드를 실행하고
+인증·HTTP 전송만 가짜로 바꿉니다. node_modules와 테스트용 다운로드는 커밋하지 않습니다.
