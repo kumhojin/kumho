@@ -26,7 +26,7 @@
     try{const sb=SB(); const [s,list]=await Promise.all([sb.from('safety_settings').select('*').eq('id',1).maybeSingle(),loadAll()]);
       if(s.data){$('ss-service').value=String(Number(s.data.service)); $('ss-lead').value=Number(s.data.lead_days); $('ss-max').value=Number(s.data.max_months); if($('ss-minm')) $('ss-minm').value=Number(s.data.min_months||6);
         $('ss-calcinfo').textContent=s.data.updated_by?`마지막 계산: ${new Date(s.data.updated_at).toLocaleString('ko-KR',{hour12:false})} · ${s.data.updated_by}`:'아직 계산하지 않았습니다.'}
-      rows=list; const asof=list.find(x=>x.as_of), fa=asof&&window.kumhoFresh?kumhoFresh.age(asof.as_of):null; $('ss-asof').textContent=asof?`현재 재고 기준: ${fa?fa.label:asof.as_of}`:'현재 재고를 아직 올리지 않았습니다.'; $('ss-asof').classList.toggle('stale',!!(fa&&fa.old));
+      rows=list; const asof=list.find(x=>x.as_of), fa=asof&&window.kumhoFresh?kumhoFresh.status(asof.as_of):null; $('ss-asof').textContent=asof?`현재 재고 기준: ${fa?fa.label:asof.as_of}`:'현재 재고를 아직 올리지 않았습니다.'; $('ss-asof').classList.toggle('stale',!!(fa&&fa.warn));
       ssRender()}
     catch(e){st.textContent='불러오지 못했습니다: '+errMsg(e)}}
   // 종류로 보기 (품목 관리의 종류: 제품·반제품·상품·재료·부재료·포장품·금형)
@@ -94,11 +94,11 @@
   async function ssAlert(){const box=$('ss-alert'); if(!box) return; if(!me||!ok()){box.hidden=true; return}
     let list; try{list=adjust(await loadAll())}catch(e){box.hidden=true; return}
     const t=$('ss-atext'), ul=$('ss-alist'); ul.replaceChildren(); if(!list.length){box.hidden=true; return}
-    const asof=(list.find(x=>x.as_of)||{}).as_of, n=k=>list.filter(x=>x.status===k).length, fa=asof&&window.kumhoFresh?kumhoFresh.age(asof):null, asofT=fa?`${asof} 기준, ${fa.text}`:`${asof} 기준`;
+    const asof=(list.find(x=>x.as_of)||{}).as_of, n=k=>list.filter(x=>x.status===k).length, fa=asof&&window.kumhoFresh?kumhoFresh.status(asof):null, warnLi=()=>{if(!(fa&&fa.warn)) return; const li=document.createElement('li'); li.className='stale'; li.textContent=fa.future||fa.invalid?`재고 기준일 ${fa.asOf}: ${fa.msg}`:`재고 숫자가 ${fa.text} 기준입니다. 이카운트 재고를 다시 올려야 정확합니다.`; ul.append(li)}, asofT=fa?`${asof} 기준, ${fa.text}`:`${asof} 기준`;
     if(!asof){t.textContent='안전재고는 계산했지만 현재 재고가 없습니다. 안전재고 화면에서 현재 재고를 올려 주세요.'; box.className='rcalert ssalert'; box.hidden=false; return}
-    if(!n('부족')&&!n('과다')&&!n('판매 없음')){t.textContent=`재고가 모두 적정 범위 안입니다 (${asofT}).`; box.className='rcalert ssalert'+(fa&&fa.old?'':' good'); box.hidden=false; if(fa&&fa.old){const li=document.createElement('li'); li.className='stale'; li.textContent=`재고 숫자가 ${fa.text} 기준입니다. 이카운트 재고를 다시 올려야 정확합니다.`; ul.append(li)} return}
+    if(!n('부족')&&!n('과다')&&!n('판매 없음')){t.textContent=`재고가 모두 적정 범위 안입니다 (${asofT}).`; box.className='rcalert ssalert'+(fa&&fa.warn?'':' good'); box.hidden=false; warnLi(); return}
     t.textContent=`재고 확인 필요 (${asofT}): 너무 적음 ${n('부족')}개 · 너무 많음 ${n('과다')}개 · 2년 동안 안 팔린 제품 재고 ${n('판매 없음')}개`;
-    if(fa&&fa.old){const li=document.createElement('li'); li.className='stale'; li.textContent=`재고 숫자가 ${fa.text} 기준입니다. 이카운트 재고를 다시 올려야 정확합니다.`; ul.append(li)}
+    warnLi();
     const top=[...list.filter(x=>x.status==='부족').sort((a,b)=>(a.gap/(a.safety||1))-(b.gap/(b.safety||1))).slice(0,3).map(x=>`너무 적음: ${x.item_name||x.item_code} — 재고 ${N(x.qty)} / 안전재고 ${N(x.safety)}${lastSold(x.item_code)?' · 최근 판매 '+lastSold(x.item_code):''}`),
       ...list.filter(x=>x.status==='과다').sort((a,b)=>(b.gap/(b.max_qty||1))-(a.gap/(a.max_qty||1))).slice(0,2).map(x=>`너무 많음: ${x.item_name||x.item_code} — 재고 ${N(x.qty)} / 최대 ${N(x.max_qty)}${lastSold(x.item_code)?' · 최근 판매 '+lastSold(x.item_code):''}`)];
     top.forEach(s=>{const li=document.createElement('li'); li.textContent=s; ul.append(li)});
