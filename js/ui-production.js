@@ -319,7 +319,7 @@
     const btn=document.getElementById('rv-save'); btn.disabled=true; rvStatus.textContent='저장 중…';
     try{const t=new Date(date+'T12:00:00').getTime(), at=isNaN(t)?Date.now():t;
       for(const o of rows) await db.collection('stock').add({item:o.item,lot:o.lot,qty:o.qty,memo:'생산에서 받음'+(o.memo?' · '+o.memo:''),src:'recv',date,author:myId,createdAt:at,addedAt:Date.now()});
-      rvBody.replaceChildren(); rvAdd(5); rvStatus.textContent=`${rows.length}개 품목을 저장했습니다. 사상반이 보낸 수량과 자동으로 비교됩니다.`}
+      rvBody.replaceChildren(); rvAdd(5); rvStatus.textContent=`${rows.length}개 품목을 저장했습니다.`}
     catch(err){rvStatus.textContent='저장하지 못했습니다. 권한을 확인해 주세요.'}
     btn.disabled=false});
   async function renderRecv(){wRender(); const list=document.getElementById('rv-list'); if(!list) return; list.replaceChildren();
