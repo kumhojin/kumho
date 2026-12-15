@@ -407,8 +407,19 @@
       </select></label>
       <span class="hint" id="p-guideinfo"></span>
     </div>
+    <div id="p-order" class="gbox" hidden>
+      <h3>수주에서 출하계획 만들기</h3>
+      <p id="p-order-info"></p>
+      <p class="hint">남은 수량으로 새 계획을 만듭니다. CAN/CAC를 직접 골라 주세요. 계획을 만들어도 수주의 출하 수량이나 재고는 바뀌지 않습니다.</p>
+      <div class="row">
+        <label for="p-order-dest">출하 구분<select id="p-order-dest"><option value="">선택하세요</option><option value="CAN">CAN · 멕시코 (중박스 18/파렛트)</option><option value="CAC">CAC · 중국 (소박스 28/파렛트)</option></select></label>
+        <button type="button" id="p-order-build">최신 수량으로 계획 만들기</button>
+        <button type="button" class="ghost" id="p-order-cancel">취소</button>
+      </div>
+      <p class="status" id="p-order-status" role="status"></p>
+    </div>
     <label class="drop" id="p-drop" for="p-file">
-      <input type="file" id="p-file" accept=".xlsx,.xls">
+      <input type="file" id="p-file" accept=".xlsx,.xls,.csv">
       <b>출하할 제품 파일을 여기에 끌어다 놓으세요</b>
       <span>또는 눌러서 선택 · .xlsx .xls .csv · 품번과 납품일별 수량이 있는 파일</span>
     </label>
@@ -418,7 +429,7 @@
     <details id="p-guide">
       <summary>박스당 입수표 (<span id="p-gname">중박스</span>) 관리</summary>
       <div class="gbox">
-        <label class="drop small" id="p-gdrop" data-write for="p-gfile"><input type="file" id="p-gfile" accept=".xlsx,.xls"><b>입수표 파일을 끌어다 놓기</b><span>품번별 입수를 AI가 읽어 저장합니다</span></label>
+        <label class="drop small" id="p-gdrop" data-write for="p-gfile"><input type="file" id="p-gfile" accept=".xlsx,.xls,.csv"><b>입수표 파일을 끌어다 놓기</b><span>품번별 입수를 AI가 읽어 저장합니다</span></label>
         <form class="row" id="p-gform" data-write>
           <input id="p-gitem" class="grow" maxlength="60" placeholder="품번" required>
           <input id="p-gper" type="number" min="1" inputmode="numeric" placeholder="입수 (EA)" style="max-width:140px" required>
@@ -755,7 +766,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/core.js?v=20261023b"></script>
 <script src="js/ui-inventory.js?v=20261023b"></script>
-<script src="js/ui-shipping.js?v=20261023b"></script>
+<script src="js/ui-shipping.js?v=20261215e"></script>
 <script src="js/ui-ecount.js?v=20261023b"></script>
 <script src="js/ui-slips.js?v=20261023b"></script>
 <script src="js/ui-items.js?v=20261023b"></script>
@@ -767,7 +778,7 @@
 <script src="js/ui-board.js?v=20261023b"></script>
 <script src="js/ui-bot.js?v=20261023b"></script>
 <script src="js/ui-history.js?v=20261023b"></script>
-<script src="js/ui-orders.js?v=20261023b"></script>
+<script src="js/ui-orders.js?v=20261215d"></script>
 <script src="js/ui-warehouse.js?v=20261023b"></script>
 <script src="js/ui-safety.js?v=20261023c"></script><script src="js/ui-apikeys.js?v=20261215a"></script><script src="js/ui-aiwork.js?v=20261215a"></script>
 <script src="js/boot.js?v=20261023b"></script>
