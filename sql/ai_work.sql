@@ -63,6 +63,21 @@ begin
 end $f$;
 revoke all on function public.ai_work_actor() from public, anon, authenticated;
 
+-- 행 잠금 전에 두 표의 쓰기를 직렬화하여 FK cascade와 기록 추가의 교착을 피한다.
+create or replace function public.ai_work_lock() returns trigger
+language plpgsql set search_path = '' as $f$
+begin
+  perform pg_catalog.pg_advisory_xact_lock(20261215, 3);
+  return null;
+end $f$;
+revoke all on function public.ai_work_lock() from public, anon, authenticated;
+drop trigger if exists ai_tasks_lock on public.ai_tasks;
+create trigger ai_tasks_lock before insert or update or delete on public.ai_tasks
+for each statement execute function public.ai_work_lock();
+drop trigger if exists ai_notes_lock on public.ai_notes;
+create trigger ai_notes_lock before insert or update or delete on public.ai_notes
+for each statement execute function public.ai_work_lock();
+
 create or replace function public.ai_work_guard() returns trigger
 language plpgsql security definer set search_path = '' as $f$
 declare actor text; n integer; agents integer; human boolean; duplicate boolean;
@@ -72,8 +87,6 @@ begin
     raise exception 'AI 작업 기록은 READ COMMITTED 트랜잭션에서만 쓸 수 있습니다.';
   end if;
   if TG_TABLE_NAME='ai_notes' then
-    -- 모든 기록 쓰기를 직렬화: NULL(전체 공지)도 포함, 같은 요청의 여러 줄도 검사.
-    perform pg_catalog.pg_advisory_xact_lock(20261215, 3);
     if TG_OP <> 'INSERT' and actor <> '현성' then
       raise exception 'AI 기록은 수정·삭제하지 않고 새 기록으로 정정해 주세요.';
     end if;
@@ -81,13 +94,14 @@ begin
     NEW.agent := actor;
     NEW.created_at := clock_timestamp();
     if actor <> '현성' then
-      NEW.body := btrim(NEW.body);
+      -- JavaScript /\s/와 같은 집합으로 NBSP/BOM 우회도 차단.
+      NEW.body := regexp_replace(NEW.body,U&'^[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+|[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+$','','g');
       if NEW.body is null or char_length(NEW.body)<5 or char_length(NEW.body)>4000 then
         raise exception 'AI 기록은 5~4000자로 적어 주세요.';
       end if;
       select count(*), count(distinct x.agent), coalesce(bool_or(x.agent='현성'),false),
-        coalesce(bool_or(lower(btrim(regexp_replace(x.body,'[[:space:]]+',' ','g'))) =
-          lower(btrim(regexp_replace(NEW.body,'[[:space:]]+',' ','g')))),false)
+        coalesce(bool_or(lower(btrim(regexp_replace(x.body,U&'[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+',' ','g'))) =
+          lower(btrim(regexp_replace(NEW.body,U&'[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+',' ','g')))),false)
         into n,agents,human,duplicate
         from (select a.agent,a.body from public.ai_notes a
           where a.task_id is not distinct from NEW.task_id order by a.id desc limit 6) x;

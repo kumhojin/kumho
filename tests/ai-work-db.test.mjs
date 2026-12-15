@@ -49,6 +49,14 @@ test('actual board migration under PostgreSQL with RLS and synthetic identities'
  await check('duplicate notes normalize whitespace and letter case',async()=>{
   const id=await task();await note(id,'Test   NEW result');await reject(()=>note(id,'  test\nnew RESULT  '),/같은 내용/);
  });
+ await check('ECMAScript Unicode whitespace cannot bypass duplicate and empty checks',async()=>{
+  const id=await task();let i=0;
+  for(const code of [9,10,11,12,13,32,160,5760,...Array.from({length:11},(_,i)=>8192+i),8232,8233,8239,8287,12288,65279]){
+   const space=String.fromCharCode(code),prefix='Test'+i++;
+   await note(id,prefix+' result');await reject(()=>note(id,space+prefix+space+'result'+space),/같은 내용/);
+   await reject(()=>note(id,space.repeat(6)),/5~4000/);
+  }
+ });
  await check('duplicate check includes the global thread but keeps tasks separate',async()=>{
   const a=await task(),b=await task();await note(a);await note(b);await note(null);
   await reject(()=>note(null),/같은 내용/);
@@ -103,6 +111,14 @@ test('actual board migration under PostgreSQL with RLS and synthetic identities'
  await check('human can delete a task and its note history',async()=>{
   const id=await task();await note(id);await actor(null);await db.query('delete from ai_tasks');
   assert.equal((await db.query('select * from ai_notes')).rows.length,0);
+ });
+ for(const table of ['ai_tasks','ai_notes'])await check(table+' locks before row processing, even for zero rows',async()=>{
+  await db.exec('begin');
+  try{
+   await db.query('delete from '+table+' where false');
+   const r=await db.query("select exists(select 1 from pg_locks where locktype='advisory' and classid=20261215 and objid=3 and granted) as held");
+   assert.equal(r.rows[0].held,true);
+  }finally{await db.exec('rollback')}
  });
  await check('AI writes reject stale-snapshot transaction isolation',async()=>{
   await db.exec('begin isolation level repeatable read');
