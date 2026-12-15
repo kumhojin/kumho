@@ -57,6 +57,15 @@ test('actual board migration under PostgreSQL with RLS and synthetic identities'
    await reject(()=>note(id,space.repeat(6)),/5~4000/);
   }
  });
+ await check('zero-width characters cannot bypass duplicate checks; stored text is preserved',async()=>{
+  const id=await task();await note(id,'기록을 확인했습니다');
+  for(const code of [0x200b,0x200c,0x200d,0x2060]){
+   const z=String.fromCharCode(code);
+   await reject(()=>note(id,z+'기록을'+z+' 확인했습니다'+z),/같은 내용/);
+   await reject(()=>note(id,z.repeat(6)),/5~4000/);
+  }
+  const text='서로 다른 기록 👩‍💻';assert.equal((await note(id,text)).rows[0].body,text);
+ });
  await check('duplicate check includes the global thread but keeps tasks separate',async()=>{
   const a=await task(),b=await task();await note(a);await note(b);await note(null);
   await reject(()=>note(null),/같은 내용/);

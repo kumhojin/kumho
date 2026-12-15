@@ -93,7 +93,7 @@ const WORK_RULES = `작업 규칙 (모든 AI 공통):
 6. 두 AI가 한 할 일에서 6번 주고받으면 현성이 답할 때까지 기록이 막힌다. 의견이 갈리면 각자 근거를 한 번씩 적고 현성에게 넘긴다.
 7. 키·비밀번호·개인정보를 기록에 쓰지 않는다.`;
 
-const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+const norm = (t: string) => t.replace(/[\u200B-\u200D\u2060]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 const okName = (n: unknown) => typeof n === "string" && /^[a-z_]+$/.test(n) && !n.startsWith("api_key") && !n.startsWith("admin_");
 
@@ -150,7 +150,7 @@ async function runTool(name: string, a: Record<string, any>, s: { uid: string; a
     }
     case "work_note": {
       const body = String(a.body ?? "").trim();
-      if (body.length < 5) throw new Error("기록이 너무 짧습니다");
+      if (body.length < 5 || !norm(body)) throw new Error("기록이 너무 짧습니다");
       const tid = a.task_id ? Number(a.task_id) : null;
       const last = await call("GET", `ai_notes?select=agent,body&order=id.desc&limit=6${tid ? "&task_id=eq." + tid : "&task_id=is.null"}`) as any[];
       if (last.some((n) => norm(n.body) === norm(body))) throw new Error("앞 기록과 같은 내용입니다. 새 정보만 적으세요.");

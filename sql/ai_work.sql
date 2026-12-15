@@ -78,6 +78,13 @@ drop trigger if exists ai_notes_lock on public.ai_notes;
 create trigger ai_notes_lock before insert or update or delete on public.ai_notes
 for each statement execute function public.ai_work_lock();
 
+-- 비교할 때만 폭 없는 문자와 공백을 정리한다. 기록 본문(이모지 조합 등)은 보존.
+create or replace function public.ai_work_note_norm(value text) returns text
+language sql immutable set search_path = '' as $f$
+  select lower(btrim(regexp_replace(regexp_replace(value,U&'[\200B-\200D\2060]','','g'),U&'[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+',' ','g')))
+$f$;
+revoke all on function public.ai_work_note_norm(text) from public, anon, authenticated;
+
 create or replace function public.ai_work_guard() returns trigger
 language plpgsql security definer set search_path = '' as $f$
 declare actor text; n integer; agents integer; human boolean; duplicate boolean;
@@ -96,12 +103,11 @@ begin
     if actor <> '현성' then
       -- JavaScript /\s/와 같은 집합으로 NBSP/BOM 우회도 차단.
       NEW.body := regexp_replace(NEW.body,U&'^[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+|[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+$','','g');
-      if NEW.body is null or char_length(NEW.body)<5 or char_length(NEW.body)>4000 then
+      if NEW.body is null or public.ai_work_note_norm(NEW.body)='' or char_length(NEW.body)<5 or char_length(NEW.body)>4000 then
         raise exception 'AI 기록은 5~4000자로 적어 주세요.';
       end if;
       select count(*), count(distinct x.agent), coalesce(bool_or(x.agent='현성'),false),
-        coalesce(bool_or(lower(btrim(regexp_replace(x.body,U&'[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+',' ','g'))) =
-          lower(btrim(regexp_replace(NEW.body,U&'[\0009-\000D\0020\00A0\1680\2000-\200A\2028\2029\202F\205F\3000\FEFF]+',' ','g')))),false)
+        coalesce(bool_or(public.ai_work_note_norm(x.body) = public.ai_work_note_norm(NEW.body)),false)
         into n,agents,human,duplicate
         from (select a.agent,a.body from public.ai_notes a
           where a.task_id is not distinct from NEW.task_id order by a.id desc limit 6) x;
