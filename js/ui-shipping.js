@@ -65,6 +65,69 @@ JSON 하나로만 답하라: {"products":[{"item":"품번","name":"품명 또는
       lastExtract={file:file.name,products:res.products,notes:String(res.notes||'')}; planDocId=null; runPlan();
     }catch(e){pstatus.textContent=e&&e.code==='not_granted'?'LM Studio에 연결할 수 없습니다. LM Studio 서버가 켜져 있는지, CORS가 켜져 있는지, 상단 AI 설정 주소를 확인하세요.':e&&e.code==='rate_limited'?'요청이 많습니다. 잠시 후 다시 놓아 주세요.':'파일을 정리하지 못했습니다. 다시 시도해 주세요.'}
   }
+  // 수주에서 가져오는 값은 계획 입력일 뿐, 출하 실적·재고를 바꾸지 않습니다.
+  let pendingOrderId=null, orderPlanBusy=false;
+  const orderBox=document.getElementById('p-order'), orderInfo=document.getElementById('p-order-info'),
+        orderStatus=document.getElementById('p-order-status'), orderDest=document.getElementById('p-order-dest'),
+        orderBuild=document.getElementById('p-order-build');
+  function orderPlanInput(o){
+    if(!o||!['접수','생산중'].includes(o.status)) throw new Error('진행 중인 수주만 계획을 만들 수 있습니다. 수주 목록을 다시 확인해 주세요.');
+    const item=String(o.item_code||'').trim(), due=String(o.due||'');
+    const date=new Date(due+'T00:00:00Z');
+    if(!item) throw new Error('수주에 품번을 먼저 넣어 주세요.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(due)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==due)
+      throw new Error('수주에 올바른 납기일을 먼저 넣어 주세요.');
+    const qty=Number(o.qty), shipped=o.shipped==null?0:Number(o.shipped);
+    if(!Number.isFinite(qty)||qty<=0||!Number.isFinite(shipped)||shipped<0)
+      throw new Error('수주 수량과 출하 수량을 확인해 주세요.');
+    const remaining=qty-shipped;
+    if(remaining<=0) throw new Error('이 수주는 남은 출하 수량이 없습니다.');
+    return {file:'수주 '+(o.order_no||'#'+o.id),
+      products:[{item,name:o.item_name||'',orders:{[due]:remaining}}],
+      notes:`수주 ${o.order_no||'#'+o.id} · ${o.partner_name||''} · 남은 수량 ${remaining.toLocaleString('ko-KR')} EA 기준. 계획 수량은 박스 단위로 올림됩니다. 실제 출하·재고에는 반영되지 않습니다.`,
+      sourceOrder:{id:o.id,orderNo:o.order_no||'',partner:o.partner_name||'',qty,shipped,due}};
+  }
+  function orderPlanAccess(){
+    if(!me||!canEditTeam('생산관리팀')||(typeof isWorker==='function'&&isWorker()))
+      throw new Error('자재 · 생산관리팀 보기+수정 권한이 필요합니다.');
+  }
+  async function freshOrderPlan(id){
+    orderPlanAccess();
+    const sb=window.kumhoSB&&window.kumhoSB();
+    if(!sb) throw new Error('서버에 연결할 수 없습니다. 다시 로그인해 주세요.');
+    const r=await sb.from('orders').select('id,order_no,partner_name,item_code,item_name,qty,shipped,due,status').eq('id',id).maybeSingle();
+    if(r.error) throw new Error('수주를 불러오지 못했습니다. 연결과 권한을 확인해 주세요.');
+    orderPlanAccess();
+    return orderPlanInput(r.data);
+  }
+  window.shippingFromOrder=async function(id){
+    if(orderPlanBusy) return;
+    orderPlanBusy=true;
+    try{
+      const input=await freshOrderPlan(id);
+      go('plan',true);
+      if(curItem!=='plan') throw new Error('출하 계획표를 열 권한이 없습니다.');
+      pendingOrderId=id; orderDest.value=''; orderStatus.textContent='';
+      orderInfo.textContent=`${input.file} · ${input.sourceOrder.partner} · ${input.products[0].item} · 납기 ${input.sourceOrder.due} · 남은 수량 ${input.products[0].orders[input.sourceOrder.due].toLocaleString('ko-KR')} EA`;
+      orderBox.hidden=false; orderBox.scrollIntoView({block:'center'}); orderDest.focus();
+    }finally{orderPlanBusy=false}
+  };
+  document.getElementById('p-order-cancel').onclick=()=>{if(!orderPlanBusy){pendingOrderId=null;orderBox.hidden=true}};
+  orderBuild.onclick=async()=>{
+    if(orderPlanBusy||pendingOrderId==null) return;
+    const dest=orderDest.value;
+    if(!PDEST[dest]){orderStatus.textContent='CAN 또는 CAC 출하 구분을 먼저 골라 주세요.';return}
+    if(lastExtract&&!confirm('현재 화면의 계획 대신 이 수주로 새 계획을 만들까요? 저장된 기존 계획은 유지됩니다.')) return;
+    orderPlanBusy=true; orderBuild.disabled=true; orderDest.disabled=true;
+    orderStatus.textContent='최신 수주 수량을 확인하는 중…';
+    try{
+      const input=await freshOrderPlan(pendingOrderId);
+      pdest.value=dest; lastExtract=input; lastPlan=null; planDocId=null; selDate=null;
+      guideInfo(); runPlan(); pendingOrderId=null; orderBox.hidden=true;
+    }catch(e){orderStatus.textContent=e.message||'계획을 만들지 못했습니다. 다시 시도해 주세요.'}
+    finally{orderPlanBusy=false; orderBuild.disabled=false; orderDest.disabled=false}
+  };
+
   function plan(products,guide,D){
     const P=D.P, gmap=new Map(Object.entries(guide).map(([k,v])=>[norm(k),v])), missing=[], items=[];
     for(const p of products){const per=gmap.get(norm(p.item)); const ord={};
