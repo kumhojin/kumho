@@ -43,7 +43,7 @@
         td(tr,x.item_code,'nowrap'); td(tr,x.item_name||''); td(tr,x.spec||''); td(tr,kindOf(x.item_code)+(off(x.item_code)?' · 미사용':'')); const c=td(tr,N(x.qty),'num'); if(x.qty<0) c.classList.add('neg'); tb.append(tr)})}
     $('wh-empty').hidden=!!list.length;
     const asof=(data.find(x=>x.as_of)||{}).as_of, neg=tab==='all'?list.filter(e=>e.q.some(v=>v<0)).length:list.filter(x=>x.qty<0).length;
-    $('wh-status').textContent=`${d.label} · ${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof||'-'}`}
+    $('wh-status').textContent=`${d.label} · ${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof?(window.kumhoFresh&&kumhoFresh.age(asof)?asof+' ('+kumhoFresh.age(asof).text+')':asof):'-'}`; $('wh-status').classList.toggle('stale',!!(asof&&window.kumhoFresh&&(kumhoFresh.age(asof)||{}).old))}
   window.whOpen=async function(id){if(!DEPT[id]) return; if(cur!==id){cur=id; tab='all'}
     $('wh-title').textContent=`창고별 재고 · ${DEPT[id].label}`;
     if(!canSeeStock()){$('wh-status').textContent='재고 수량은 계정 관리에서 허락받은 사람만 볼 수 있습니다.'; $('wh-body').replaceChildren(); $('wh-head').replaceChildren(); $('wh-tabs').replaceChildren(); return}
