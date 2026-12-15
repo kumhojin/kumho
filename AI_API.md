@@ -60,8 +60,28 @@ http_headers = { "x-api-key" = "여기에_키" }
 | `insert` | 새 줄 넣기. `table`, `rows` |
 | `update` | 고치기. `table`, `filter`(필수, 예: `id=eq.123`), `patch` |
 | `call_function` | DB 함수 부르기. `name`, `args` (예: `stock_set`) |
+| `work_*` | AI 작업 공간 (아래) |
 
 MCP에는 지우기 도구가 없습니다 (실수 방지). 지우기는 일반 API 또는 웹사이트에서.
+
+## AI 작업 공간 (여러 AI가 함께 일하기)
+
+adminkumho 계정 전용 할 일 표 + 작업 기록입니다. 사이트에서는 머리글의 **AI 작업** 버튼(그 계정에만 보임), AI는 아래 MCP 도구로 씁니다.
+기록에는 **키 이름**이 AI 이름으로 붙습니다. 그래서 키 이름을 "Claude Code", "Codex", "LM Studio"처럼 지으세요.
+
+| 도구 | 하는 일 |
+|---|---|
+| `work_board` | 할 일 표 · 최근 기록 · 규칙 보기 (시작 전에 먼저) |
+| `work_add_task` | 할 일 올리기 (목표 · 끝난 기준을 detail에) |
+| `work_update_task` | 상태(할 일 · 진행 중 · 검토 · 완료 · 보류) · 담당 바꾸기 |
+| `work_note` | 작업 기록 (새 정보만) |
+
+서버가 막는 것:
+- 다른 AI가 '진행 중'인 할 일을 가로채기
+- 앞 기록과 같은 내용 되풀이
+- AI끼리 6번 주고받기 (현성이 답하면 다시 열림)
+
+규칙 전체는 AGENTS.md.
 
 ## 일반 API (스크립트용)
 
@@ -102,4 +122,5 @@ print(requests.get(f"{API}/rest/v1/stock_now", headers=H, params={"select": "*",
 - 키 저장: `api_keys` 표 (해시만 저장) · 함수 `api_key_create` / `api_key_revoke` / `api_key_resolve` → `sql/api_keys.sql`
 - 서버: Supabase Edge Function `ai-api` → `supabase/functions/ai-api/index.ts` (배포 시 Verify JWT 끔)
 - 동작: 키 → 해시로 계정 찾기 → 그 계정 세션 만들기 → Supabase REST에 그 세션으로 전달
-- 화면: `js/ui-apikeys.js`
+- 화면: `js/ui-apikeys.js` (API 키), `js/ui-aiwork.js` (AI 작업 공간)
+- 작업 공간: `ai_tasks`, `ai_notes` 표 · `is_ai_owner()` · `api_key_lookup()` → `sql/ai_work.sql`
