@@ -205,7 +205,9 @@ Deno.serve(async (req) => {
 
   const url = new URL(req.url);
   const path = url.pathname.replace(/^.*?\/ai-api/, "") || "/";
-  const auth = { apikey: ANON, Authorization: "Bearer " + s.token };
+  // Internal identity marker: never forward a caller-supplied value or return/log it.
+  // DB board triggers resolve this against the private api_keys table and auth.uid().
+  const auth = { apikey: ANON, Authorization: "Bearer " + s.token, "x-kumho-key-hash": await sha256(key) };
 
   if (path === "/" || path === "/whoami") {
     const r = await fetch(`${SB_URL}/rest/v1/profiles?select=username,name,team,role,station,perm&id=eq.${s.uid}`, { headers: auth });
