@@ -253,3 +253,16 @@ test('wrong result mode fails closed', async () => {
   const s = server({}, { apply: { ok: true, status: 'success' } });
   assert.equal((await s.run()).status, 422);
 });
+
+test('similar, short and missing bearer values never reach the database', async () => {
+  for (const auth of [
+    '',
+    'Bearer ' + 'x'.repeat(39) + 'y',
+    'Bearer ' + 'x'.repeat(41),
+    'Basic ' + 'x'.repeat(40),
+  ]) {
+    const s = server();
+    assert.equal((await s.run(auth)).status, 401);
+    assert.equal(s.calls.length, 0);
+  }
+});

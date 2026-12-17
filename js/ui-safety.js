@@ -113,6 +113,7 @@
   window.safetyStockChanged=async function(id){
     if(!me||!ok())return;
     if(id==='board')return ssAlert();
+    if(id==='safety')window.kumhoStockRefresh?.updateStatus();
     if(id!=='safety'||$('ss-body').querySelector('input'))return;
     const ticket=++stockReload,owner=me.user;
     try{const list=await loadAll();if(ticket!==stockReload||!me||me.user!==owner||!ok()||$('ss-body').querySelector('input'))return;
@@ -124,5 +125,5 @@
   };
   // 품목 사용·미사용이 바뀌거나 품목 목록을 늦게 불러오면 다시 그림
   let rfT=null; window.safetyRefresh=function(){clearTimeout(rfT); rfT=setTimeout(()=>{if(!me||!ok()) return; if(typeof curItem!=='undefined'&&curItem==='safety'&&rows.length&&!$('ss-body').querySelector('input')) ssRender(); if(typeof curItem!=='undefined'&&curItem==='board') ssAlert()},400)};
-  window.safetyOpen=function(id){if(!me) return; if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); if(id==='safety'){ssSetup(); ssLoad()} else if(id==='board') ssAlert()};
+  window.safetyOpen=function(id){if(!me) return; if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); if(id==='safety'){window.kumhoStockRefresh?.updateStatus(); ssSetup(); ssLoad()} else if(id==='board') ssAlert()};
 })();

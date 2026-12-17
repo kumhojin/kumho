@@ -15,8 +15,8 @@ returns boolean language sql immutable set search_path='' as $f$
   select coalesce(p_enabled and p_include_weekends is not null and p_now is not null
     and (p_include_weekends or extract(isodow from p_now at time zone 'Asia/Seoul') between 1 and 5)
     and (p_now at time zone 'Asia/Seoul')::time >= time '07:00'
-    and (p_now at time zone 'Asia/Seoul')::time < time '20:00'
-    and mod(extract(minute from p_now at time zone 'Asia/Seoul')::int,15)=0,false)
+    -- 예약 간격은 pg_cron이 관리한다. 실행 대기가 생겨도 근무 시간 안이면 허용한다.
+    and (p_now at time zone 'Asia/Seoul')::time < time '20:00',false)
 $f$;
 
 create or replace function public.ecount_sync_tick() returns jsonb

@@ -9,7 +9,7 @@ const rpcParams = {
   ecount_session_get: ['p_identity'],
   ecount_session_put: ['p_identity', 'p_zone', 'p_session'],
   ecount_session_clear: ['p_identity'],
-  ecount_stock_apply: ['p_rows', 'p_as_of', 'p_run_id'],
+  ecount_stock_apply: ['p_rows', 'p_as_of', 'p_run_id', 'p_mapped_warehouses'],
   ecount_sync_fail: ['p_run_id', 'p_error_code'],
 };
 
@@ -40,6 +40,8 @@ test('Edge handler through service RPCs to both stock tables and revision', asyn
     totals: await admin('select * from stock_now order by item_code'),
     revision: (await admin('select revision from ec_stock_revision'))[0].revision,
   });
+  const syncInfo = async () =>
+    (await admin('select last_sync_at, sync_failed from ec_stock_revision'))[0];
   const config = {
     ECOUNT_SYNC_ENABLED: 'true',
     ECOUNT_SYNC_TOKEN: 'x'.repeat(40),
@@ -128,6 +130,7 @@ test('Edge handler through service RPCs to both stock tables and revision', asyn
   await t.test('validation reads inventory without a change signal', async () => {
     const before = await state();
     assert.equal((await run()).status, 'validated');
+    assert.deepEqual(await syncInfo(), { last_sync_at: null, sync_failed: false });
     assert.deepEqual(await state(), before);
   });
   await t.test('apply reuses session and publishes an exact aggregate', async () => {
@@ -138,16 +141,19 @@ test('Edge handler through service RPCs to both stock tables and revision', asyn
     assert.equal(current.wh.length, 2);
     assert.ok(Number(current.revision) > 0);
     assert.equal(logins, 1);
+    assert.ok((await syncInfo()).last_sync_at instanceof Date);
   });
   for (const [rows, error] of [
     [null, 'inventory_failed'],
-    [[original[0]], 'warehouse_missing'],
+
     [original.map((r) => ({ ...r, PROD_CD: 'BREAK' })), 'database_rejected'],
   ]) {
     await t.test(error + ' preserves stock and revision', async () => {
       const before = await state();
       inventory = rows;
+      const lastSuccess = (await syncInfo()).last_sync_at;
       const result = await run();
+      assert.deepEqual(await syncInfo(), { last_sync_at: lastSuccess, sync_failed: true });
       assert.equal(result.status, 'failed');
       assert.deepEqual(await state(), before);
       assert.equal(
@@ -157,9 +163,57 @@ test('Edge handler through service RPCs to both stock tables and revision', asyn
       );
     });
   }
+  await t.test('a removed mapping cannot silently delete an existing warehouse', async () => {
+    const before = await state(),
+      saved = config.ECOUNT_WAREHOUSE_MAP;
+    config.ECOUNT_WAREHOUSE_MAP = JSON.stringify({ X: '창고1' });
+    inventory = [original[0]];
+    assert.equal((await run()).status, 'failed');
+    assert.deepEqual(await state(), before);
+    assert.equal(
+      (await admin('select error_code from ec_sync_runs order by started_at desc limit 1'))[0]
+        .error_code,
+      'warehouse_missing',
+    );
+    config.ECOUNT_WAREHOUSE_MAP = saved;
+  });
+  await t.test(
+    'mapped warehouse with no rows clears old balances and other warehouses keep updating',
+    async () => {
+      for (const qty of ['8.25', '7.25']) {
+        inventory = [{ ...original[0], BAL_QTY: qty }];
+        assert.equal((await run()).status, 'success');
+        const current = await state();
+        assert.deepEqual(
+          current.wh.map((r) => r.wh),
+          ['창고1'],
+        );
+        assert.equal(current.totals[0].qty, qty);
+        assert.equal((await syncInfo()).sync_failed, false);
+      }
+      inventory = original;
+      assert.equal((await run()).status, 'success');
+      assert.equal((await state()).totals[0].qty, '7.75');
+    },
+  );
+  await t.test('mapped warehouses do not bypass the overall row drop safeguard', async () => {
+    inventory = [...original, { ...original[0], PROD_CD: 'B' }];
+    assert.equal((await run()).status, 'success');
+    const before = await state();
+    inventory = [original[0]];
+    assert.equal((await run()).status, 'failed');
+    assert.deepEqual(await state(), before);
+    assert.equal(
+      (await admin('select error_code from ec_sync_runs order by started_at desc limit 1'))[0]
+        .error_code,
+      'snapshot_shrank',
+    );
+  });
   await t.test('manual stock updates also signal refresh', async () => {
     const before = await state();
-    await admin('update stock_now set qty=8');
+    const auto = await syncInfo();
+    await admin('update stock_now set qty=8,updated_at=clock_timestamp()');
+    assert.deepEqual(await syncInfo(), auto);
     assert.ok(Number((await state()).revision) > Number(before.revision));
   });
 });

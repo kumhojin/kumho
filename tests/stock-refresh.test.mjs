@@ -3,6 +3,64 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import test from 'node:test';
 const source = await readFile(new URL('../js/stock-refresh.js', import.meta.url), 'utf8');
+
+const { syncLabel, createSyncStatus } = (() => {
+  const ctx = { module: { exports: {} } };
+  vm.runInNewContext(source, ctx);
+  return ctx.module.exports;
+})();
+test('Korean time labels and late warning use business hours regardless of browser timezone', () => {
+  const info = { last_sync_at: '2026-12-17T01:15:00Z', sync_failed: false };
+  const at = (time) => syncLabel(info, Date.parse(time + '+09:00'));
+  assert.equal(at('2026-12-17T11:15:00').warning, false);
+  assert.match(at('2026-12-17T11:15:01').text, /10:15.*1시간/);
+  assert.equal(at('2026-12-17T19:59:59').warning, true);
+  assert.equal(at('2026-12-17T20:00:00').warning, false);
+  assert.equal(at('2026-12-19T14:00:00').warning, false);
+  assert.equal(at('2026-12-20T14:00:00').warning, false);
+  assert.equal(at('2026-12-21T07:59:59').warning, false);
+  assert.equal(at('2026-12-21T08:00:01').warning, true);
+  assert.match(at('2026-12-21T08:00:01').text, /2026-12-17 10:15/);
+});
+test('failure warns immediately even before the first successful import', () => {
+  assert.match(syncLabel({ last_sync_at: null, sync_failed: true }).text, /실패/);
+  assert.equal(syncLabel({ last_sync_at: null, sync_failed: false }).warning, false);
+  assert.equal(syncLabel(null).warning, true);
+});
+test('open screen warns even without events, clears after success, and drops outdated account reads', async () => {
+  let owner = 'one',
+    clock = Date.parse('2026-12-17T02:00:00Z'),
+    view,
+    resolve;
+  let read = async () => ({ last_sync_at: new Date(clock).toISOString(), sync_failed: false });
+  const badge = createSyncStatus({
+    now: () => clock,
+    allowed: () => owner,
+    show: (v) => (view = v),
+    read: () => read(),
+  });
+  await badge.refresh();
+  assert.equal(view.warning, false);
+  clock += 3601000;
+  badge.tick();
+  assert.equal(view.warning, true);
+  await badge.refresh();
+  assert.equal(view.warning, false);
+  read = () => new Promise((r) => (resolve = r));
+  const slow = badge.refresh();
+  owner = 'two';
+  resolve({ last_sync_at: null, sync_failed: true });
+  await slow;
+  assert.equal(view, null);
+  read = async () => {
+    throw new Error('offline');
+  };
+  await badge.refresh();
+  assert.match(view.text, /확인할 수 없습니다/);
+  badge.reset();
+  assert.equal(view, null);
+});
+
 function setup() {
   const context = { module: { exports: {} }, Promise };
   vm.runInNewContext(source, context);

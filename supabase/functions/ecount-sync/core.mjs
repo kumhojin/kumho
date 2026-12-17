@@ -1,4 +1,8 @@
 // No credentials, session IDs, provider text, or inventory rows are logged/returned.
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+const digest = (value) => createHash('sha256').update(value).digest();
+
 export class SyncError extends Error {
   constructor(code) {
     super(code);
@@ -247,7 +251,7 @@ export function createHandler({ env, fetcher = fetch, now = () => new Date() }) 
     if (req.method !== 'POST') return reply(405, { error_code: 'method_not_allowed' });
     const token = env('ECOUNT_SYNC_TOKEN');
     if (!token || token.length < 32) return reply(503, { error_code: 'config_invalid' });
-    if (req.headers.get('authorization') !== 'Bearer ' + token)
+    if (!timingSafeEqual(digest(req.headers.get('authorization') ?? ''), digest('Bearer ' + token)))
       return reply(401, { error_code: 'unauthorized' });
     if (env('ECOUNT_SYNC_ENABLED') !== 'true') return reply(503, { error_code: 'disabled' });
     let c;
@@ -282,7 +286,12 @@ export function createHandler({ env, fetcher = fetch, now = () => new Date() }) 
           }),
         clear: () => rpc('ecount_session_clear', { p_identity: identity }),
       });
-      const done = await rpc('ecount_stock_apply', { p_rows: rows, p_as_of: date, p_run_id: runId });
+      const done = await rpc('ecount_stock_apply', {
+        p_rows: rows,
+        p_as_of: date,
+        p_run_id: runId,
+        p_mapped_warehouses: Object.values(c.map),
+      });
       if (done?.ok !== true || done.status !== (c.mode === 'apply' ? 'success' : 'validated')) {
         // DB logs its own detailed fixed validation code; never pass arbitrary responses through.
         return reply(422, { status: 'failed', run_id: runId, error_code: 'snapshot_rejected' });

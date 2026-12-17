@@ -52,7 +52,11 @@ begin
   return jsonb_build_object('ok',found);
 end $f$;
 
-create or replace function public.ecount_stock_apply(p_rows jsonb,p_as_of date,p_run_id uuid) returns jsonb
+-- 이전 시험 버전의 3개 인자 오버로드를 남기지 않는다.
+drop function if exists public.ecount_stock_apply(jsonb,date,uuid);
+create or replace function public.ecount_stock_apply(
+  p_rows jsonb, p_as_of date, p_run_id uuid, p_mapped_warehouses text[] default null
+) returns jsonb
 language plpgsql security definer set search_path='' as $f$
 declare run public.ec_sync_runs%rowtype; n integer:=0; items integer:=0; old_n integer; old_items integer;
   failure text; stamp timestamptz:=clock_timestamp();
@@ -100,7 +104,17 @@ begin
     failure:='snapshot_shrank';
     if n::bigint*2<old_n or items::bigint*2<old_items then raise exception 'rejected'; end if;
     failure:='warehouse_missing';
-    if exists(select 1 from public.stock_wh old where not exists(select 1 from jsonb_array_elements(p_rows) r where btrim(r->>'wh')=old.wh)) then raise exception 'rejected'; end if;
+    -- 전체 조회 시 0재고 창고는 응답에 없을 수 있다. 서버가 확인한 매핑에서
+    -- 빠진 기존 창고는 삭제하지 않는다. 매핑 없는 직접 호출은 이전처럼 보수적으로 처리한다.
+    if p_mapped_warehouses is null then
+      if exists(select 1 from public.stock_wh old where not exists(
+          select 1 from jsonb_array_elements(p_rows) r where btrim(r->>'wh')=old.wh))
+        then raise exception 'rejected'; end if;
+    elsif exists(select 1 from public.stock_wh where (wh = any(p_mapped_warehouses)) is not true)
+       or exists(select 1 from jsonb_array_elements(p_rows) r
+                 where (btrim(r->>'wh') = any(p_mapped_warehouses)) is not true) then
+      raise exception 'rejected';
+    end if;
     failure:='database_rejected';
     if run.mode='apply' then
       delete from public.stock_wh;
@@ -187,8 +201,8 @@ grant execute on function public.ecount_session_clear(text) to service_role;
 
 revoke all on function public.ecount_sync_begin(date,text) from public,anon,authenticated;
 revoke all on function public.ecount_sync_fail(uuid,text) from public,anon,authenticated;
-revoke all on function public.ecount_stock_apply(jsonb,date,uuid) from public,anon,authenticated;
+revoke all on function public.ecount_stock_apply(jsonb,date,uuid,text[]) from public,anon,authenticated;
 grant execute on function public.ecount_sync_begin(date,text) to service_role;
 grant execute on function public.ecount_sync_fail(uuid,text) to service_role;
-grant execute on function public.ecount_stock_apply(jsonb,date,uuid) to service_role;
+grant execute on function public.ecount_stock_apply(jsonb,date,uuid,text[]) to service_role;
 commit;

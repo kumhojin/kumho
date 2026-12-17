@@ -1,6 +1,70 @@
 /* 재고 변경 알림은 자료 자체를 쓰지 않고, 현재 계정 권한으로 다시 읽는다.
    ec_stock_revision의 Supabase Realtime publication 활성화가 별도로 필요하다. */
 (function () {
+  // 한국 영업시간 중 수집이 멎어도 알림 없이 경고가 나타나야 한다.
+  function syncLabel(info, now = Date.now()) {
+    const hour = 3600000;
+    const local = (time) => new Date(time + 9 * hour);
+    const korean = local(now);
+    const inShift =
+      korean.getUTCDay() >= 1 &&
+      korean.getUTCDay() <= 5 &&
+      korean.getUTCHours() >= 7 &&
+      korean.getUTCHours() < 20;
+    if (!info) return { text: '자동 갱신 시각을 확인할 수 없습니다.', warning: true };
+    const stamp = Date.parse(info.last_sync_at);
+    const known = Number.isFinite(stamp);
+    const display = known ? local(stamp).toISOString() : '';
+    const date =
+      display.slice(0, 10) === korean.toISOString().slice(0, 10) ? '' : display.slice(0, 10) + ' ';
+    const label = known
+      ? '마지막 자동 갱신 ' + date + display.slice(11, 16) + ' (한국 시간)'
+      : '자동 갱신 기록 없음';
+    const opening =
+      Date.UTC(korean.getUTCFullYear(), korean.getUTCMonth(), korean.getUTCDate(), 7) - 9 * hour;
+    const stale = known && inShift && now - Math.max(stamp, opening) > hour;
+    const problems = [];
+    if (info.sync_failed) problems.push('최근 자동 갱신 실패');
+    if (stale) problems.push('근무 시간 중 1시간 넘게 갱신되지 않았습니다.');
+    return { text: [label, ...problems].join(' · '), warning: problems.length > 0 };
+  }
+
+  function createSyncStatus({ read, allowed, show, now }) {
+    let request = 0,
+      account = null,
+      info;
+    function reset() {
+      request++;
+      account = null;
+      info = undefined;
+      show(null);
+    }
+    function tick() {
+      if (!account) return;
+      if (account !== allowed()) return reset();
+      if (info !== undefined) show(syncLabel(info, now()));
+    }
+    async function refresh() {
+      const owner = allowed();
+      if (!owner) return reset();
+      if (owner !== account) {
+        reset();
+        account = owner;
+      }
+      const ticket = ++request;
+      let value;
+      try {
+        value = await read();
+      } catch {
+        value = null;
+      }
+      if (ticket !== request) return;
+      info = value ?? null;
+      tick();
+    }
+    return { reset, tick, refresh };
+  }
+
   function createStockRefresh(deps) {
     // Browser timers must not receive the dependency object as their receiver.
     const { setTimeout, clearTimeout } = deps;
@@ -100,11 +164,41 @@
     };
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { createStockRefresh };
+    module.exports = { createStockRefresh, syncLabel, createSyncStatus };
     return;
   }
   const client = window.kumhoSB && window.kumhoSB();
   if (!client) return;
+  const syncStatus = createSyncStatus({
+    now: () => Date.now(),
+    allowed: () =>
+      typeof me !== 'undefined' &&
+      me &&
+      ['admin', 'user'].includes(me.role) &&
+      (can('safety') || can('stockEdit'))
+        ? me.user
+        : null,
+    read: async () => {
+      const { data, error } = await client
+        .from('ec_stock_revision')
+        .select('last_sync_at,sync_failed')
+        .eq('id', 1)
+        .maybeSingle();
+      return error ? null : data;
+    },
+    show: (value) => {
+      for (const id of ['wh-sync', 'ss-sync']) {
+        const el = document.getElementById?.(id);
+        if (!el) continue;
+        const visible = value && (id !== 'ss-sync' || can('safety'));
+        el.hidden = !visible;
+        const text = visible ? value.text : '';
+        if (el.textContent !== text) el.textContent = text;
+        el.style.color = visible && value.warning ? 'var(--bad)' : '';
+        el.style.fontWeight = visible && value.warning ? '700' : '';
+      }
+    },
+  });
   const controller = createStockRefresh({
     client,
     setTimeout,
@@ -117,6 +211,7 @@
       (can('safety') || can('stockEdit')),
     visible: () => document.visibilityState !== 'hidden',
     invalidate: (reset) => {
+      if (reset) syncStatus.reset();
       if (window.whInvalidate) window.whInvalidate();
       if (window.itemsStockInvalidate) window.itemsStockInvalidate(reset);
     },
@@ -128,6 +223,9 @@
         await window.safetyStockChanged(curItem);
     },
   });
+  controller.updateStatus = syncStatus.refresh;
+  // No network polling. Recompute elapsed time locally even if the server stops sending events.
+  const statusTimer = window.setInterval?.(syncStatus.tick, 60000);
   let authRevision = 0,
     suspended = false;
   const auth = client.auth.onAuthStateChange((event, session) => {
@@ -169,6 +267,7 @@
       return;
     }
     controller.dispose();
+    window.clearInterval?.(statusTimer);
     auth.data.subscription.unsubscribe();
     document.removeEventListener('visibilitychange', resume);
     window.removeEventListener('focus', resume);

@@ -45,7 +45,7 @@
     $('wh-empty').hidden=!!list.length;
     const asof=(data.find(x=>x.as_of)||{}).as_of, neg=tab==='all'?list.filter(e=>e.q.some(v=>v<0)).length:list.filter(x=>x.qty<0).length;
     $('wh-status').textContent=`${d.label} · ${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof||'-'}`}
-  window.whOpen=async function(id){if(!DEPT[id]) return; if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); const ticket=revision, owner=me&&me.user; if(cur!==id){cur=id; tab='all'}
+  window.whOpen=async function(id){if(!DEPT[id]) return; if(window.kumhoStockRefresh){window.kumhoStockRefresh.connect();window.kumhoStockRefresh.updateStatus()} const ticket=revision, owner=me&&me.user; if(cur!==id){cur=id; tab='all'}
     $('wh-title').textContent=`창고별 재고 · ${DEPT[id].label}`;
     if(!canSeeStock()){$('wh-status').textContent='재고 수량은 계정 관리에서 허락받은 사람만 볼 수 있습니다.'; $('wh-body').replaceChildren(); $('wh-head').replaceChildren(); $('wh-tabs').replaceChildren(); return}
     $('wh-status').textContent='불러오는 중…';

@@ -28,7 +28,8 @@ test('optional Ecount schedule: local-only PostgreSQL stubs', async (t) => {
     for (const [time, want] of [
       ['06:45', false],
       ['07:00', true],
-      ['07:01', false],
+      ['07:01', true],
+      ['19:59', true],
       ['19:30', true],
       ['19:45', true],
       ['20:00', false],
