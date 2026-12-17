@@ -12,14 +12,15 @@
     wh_mat:{label:'자재 · 생산관리팀',tabs:[['제품창고'],['원재료창고'],['부자재창고'],['불량창고']]},
     wh_prod:{label:'생산',tabs:[['사출공정'],['검사반',null,'검사반 (사상반 · 반제품)']]},
     wh_dev:{label:'계발',tabs:[['개발창고']]}};
-  let data=null, loading=null, cur='wh_mat', tab='all';
+  let data=null, loading=null, cur='wh_mat', tab='all', revision=0;
+  window.whInvalidate=()=>{revision++;data=null;loading=null};
   const canSeeStock=()=>!!me&&(can('safety')||can('stockEdit'));
-  async function load(){if(data) return data; if(loading) return loading; const sb=window.kumhoSB&&kumhoSB();
+  async function load(){if(data) return data; if(loading) return loading; const sb=window.kumhoSB&&kumhoSB(), ticket=revision, owner=me&&me.user;
     loading=(async()=>{const out=[]; for(let f=0;f<50000;f+=1000){const r=await sb.from('stock_wh').select('item_code,wh,qty,item_name,spec,as_of').order('wh').order('item_code').range(f,f+999); if(r.error) throw r.error; out.push(...r.data); if(r.data.length<1000) break}
-      data=out; loading=null; return out})(); return loading}
+      if(ticket===revision&&canSeeStock()&&me.user===owner)data=out; return out})().finally(()=>{if(ticket===revision)loading=null}); return loading}
   function tabsOf(id){return DEPT[id].tabs.map(([wh,filt,label])=>({wh,filt,label:label||wh}))}
   function rowsFor(t){return data.filter(x=>x.wh===t.wh&&(!t.filt||t.filt(x.item_code)))}
-  function render(){const d=DEPT[cur], T=tabsOf(cur), tb=$('wh-body'), hd=$('wh-head'), q=$('wh-q').value.trim().toLowerCase(), showOff=!$('wh-off').checked;
+  function render(){if(!data){if(canSeeStock())window.whOpen(cur);return}const d=DEPT[cur], T=tabsOf(cur), tb=$('wh-body'), hd=$('wh-head'), q=$('wh-q').value.trim().toLowerCase(), showOff=!$('wh-off').checked;
     const off=c=>{try{return typeof isOff==='function'&&isOff(c)}catch(e){return false}};
     const tabsBox=$('wh-tabs'); tabsBox.replaceChildren();
     [{key:'all',label:'전체'},...T.map((t,i)=>({key:String(i),label:t.label}))].forEach(t=>{const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.textContent=t.label;
@@ -44,11 +45,11 @@
     $('wh-empty').hidden=!!list.length;
     const asof=(data.find(x=>x.as_of)||{}).as_of, neg=tab==='all'?list.filter(e=>e.q.some(v=>v<0)).length:list.filter(x=>x.qty<0).length;
     $('wh-status').textContent=`${d.label} · ${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof||'-'}`}
-  window.whOpen=async function(id){if(!DEPT[id]) return; if(cur!==id){cur=id; tab='all'}
+  window.whOpen=async function(id){if(!DEPT[id]) return; if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); const ticket=revision, owner=me&&me.user; if(cur!==id){cur=id; tab='all'}
     $('wh-title').textContent=`창고별 재고 · ${DEPT[id].label}`;
     if(!canSeeStock()){$('wh-status').textContent='재고 수량은 계정 관리에서 허락받은 사람만 볼 수 있습니다.'; $('wh-body').replaceChildren(); $('wh-head').replaceChildren(); $('wh-tabs').replaceChildren(); return}
     $('wh-status').textContent='불러오는 중…';
-    try{await load(); render()}catch(e){$('wh-status').textContent='불러오지 못했습니다: '+(e&&e.message||e)}};
+    try{await load(); if(ticket===revision&&data&&canSeeStock()&&me.user===owner)render()}catch(e){if(ticket===revision&&canSeeStock())$('wh-status').textContent='불러오지 못했습니다: '+(e&&e.message||e)}};
   let tm; $('wh-q').addEventListener('input',()=>{clearTimeout(tm); tm=setTimeout(()=>{if(data) render()},200)});
   $('wh-off').addEventListener('change',()=>{if(data) render()});
 })();

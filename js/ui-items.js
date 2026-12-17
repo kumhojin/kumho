@@ -38,11 +38,15 @@
     for(const e of m.values()){e.name=e.name||''; e.spec=e.spec||''; if(!e.cat) e.cat=autoCat(e)}
     return [...m.values()]}
   // 현재 재고 (이카운트에서 가져온 것) — '안전재고 보기' 또는 '현재 재고 고치기' 권한이 있을 때만
-  let stockNow=null, stockLoading=false;
+  let stockNow=null, stockLoading=false, stockRevision=0, stockStale=true;
+  const stockEditing=()=>!!document.getElementById('it-body')?.querySelector('input,select,textarea');
+  window.itemsStockInvalidate=reset=>{stockRevision++;stockStale=true;stockLoading=false;if(reset)stockNow=null};
+  window.itemsStockChanged=async()=>{if(typeof curItem!=='undefined'&&curItem==='items'&&!stockEditing())await loadStockNow()};
   const canSeeStock=()=>!!me&&(can('safety')||can('stockEdit'));
-  async function loadStockNow(){if(stockLoading||!canSeeStock()||!window.kumhoSB) return; stockLoading=true;
+  async function loadStockNow(){if(stockLoading||!canSeeStock()||!window.kumhoSB) return; stockLoading=true;const ticket=stockRevision,owner=me.user;
     try{const sb=kumhoSB(), m=new Map(); for(let f=0;f<50000;f+=1000){const r=await sb.from('stock_now').select('item_code,qty,updated_by,file_name').order('item_code').range(f,f+999); if(r.error) throw r.error; r.data.forEach(x=>m.set(x.item_code,x)); if(r.data.length<1000) break}
-      stockNow=m; renderItems()}catch(e){console.warn(e)} stockLoading=false}
+      if(ticket===stockRevision&&canSeeStock()&&me.user===owner){stockNow=m;stockStale=false;if(!stockEditing())renderItems()}
+    }catch(e){console.warn(e)}finally{if(ticket===stockRevision)stockLoading=false}}
   function stockCell(td,e){if(!canSeeStock()) return; if(!stockNow){td.textContent='…'; return}
     const x=stockNow.get(e.code), v=x?Number(x.qty):null; const sp=document.createElement('span'); sp.textContent=v==null?'—':v.toLocaleString('ko-KR'); if(v!=null&&v<0) sp.style.color='var(--bad)';
     if(x&&x.file_name==='직접 수정') sp.title=`직접 고침 · ${x.updated_by||''}`; td.append(sp);
@@ -54,7 +58,7 @@
           stockNow.set(e.code,{item_code:e.code,qty:Number(i.value),updated_by:me.user,file_name:'직접 수정'}); const msg=`${e.code}${e.name?' ('+e.name+')':''} 현재 재고를 ${Number(i.value).toLocaleString('ko-KR')}(으)로 고쳤습니다.`; renderItems(); st.textContent=msg; try{safetyRefresh()}catch(x){}};
         s.onclick=go; i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault(); go()} if(ev.key==='Escape') renderItems()}); td.append(i,' ',s,' ',cx); i.focus(); i.select()};
       td.append(b)}}
-  function renderItems(){const tb=document.getElementById('it-body'); if(!tb) return; if(typeof curItem!=='undefined'&&curItem!=='items'){if(tb.firstChild) tb.replaceChildren(); return} tb.replaceChildren(); if(stockNow==null&&canSeeStock()) loadStockNow();
+  function renderItems(){const tb=document.getElementById('it-body'); if(!tb) return; if(typeof curItem!=='undefined'&&curItem!=='items'){if(tb.firstChild) tb.replaceChildren(); return} tb.replaceChildren(); if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); if((stockNow==null||stockStale)&&canSeeStock()) loadStockNow();
     const items=allItems(), byName=new Map();
     // 같은 이름 문제: 둘 이상이 동시에 '사용'일 때만 (미사용 품목은 세지 않음)
     items.forEach(e=>{const k=e.name.replace(/\s+/g,'').toLowerCase(); if(k&&!isOff(e.code)) byName.set(k,(byName.get(k)||0)+1)});

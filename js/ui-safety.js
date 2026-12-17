@@ -22,10 +22,12 @@
     return list.filter(x=>!off(x.item_code)).map(x=>x.status==='판매 없음'&&!SELL.includes(cat(x.item_code))?{...x,status:'재료',gap:0}:x)}
 
   async function loadAll(){const sb=SB(), out=[]; for(let from=0;from<50000;from+=1000){const r=await sb.rpc('safety_status').range(from,from+999); if(r.error) throw r.error; out.push(...r.data); if(r.data.length<1000) break} return out}
-  async function ssLoad(){const st=$('ss-status'); st.textContent='불러오는 중…';
+  async function ssLoad(){const ticket=++stockReload,owner=me&&me.user,st=$('ss-status'); st.textContent='불러오는 중…';
     try{const sb=SB(); const [s,list]=await Promise.all([sb.from('safety_settings').select('*').eq('id',1).maybeSingle(),loadAll()]);
+      if(!me||me.user!==owner||!ok())return;
       if(s.data){$('ss-service').value=String(Number(s.data.service)); $('ss-lead').value=Number(s.data.lead_days); $('ss-max').value=Number(s.data.max_months); if($('ss-minm')) $('ss-minm').value=Number(s.data.min_months||6);
         $('ss-calcinfo').textContent=s.data.updated_by?`마지막 계산: ${new Date(s.data.updated_at).toLocaleString('ko-KR',{hour12:false})} · ${s.data.updated_by}`:'아직 계산하지 않았습니다.'}
+      if(ticket!==stockReload||$('ss-body').querySelector('input'))return;
       rows=list; const asof=list.find(x=>x.as_of); $('ss-asof').textContent=asof?`현재 재고 기준: ${asof.as_of}`:'현재 재고를 아직 올리지 않았습니다.';
       ssRender()}
     catch(e){st.textContent='불러오지 못했습니다: '+errMsg(e)}}
@@ -55,7 +57,7 @@
     const [l1,i1]=mk('안전재고',x.manual?x.safety:''), [l2,i2]=mk('최대',x.manual?x.max_qty:'');
     const sv=document.createElement('button'); sv.type='button'; sv.textContent='저장'; const cl=document.createElement('button'); cl.type='button'; cl.className='ghost'; cl.textContent='닫기';
     const msg=document.createElement('span'); msg.className='status'; const h=document.createElement('span'); h.className='hint'; h.textContent=' 비우면 계산값을 씁니다.';
-    c.append(l1,' ',l2,' ',sv,' ',cl,h,' ',msg); tr.after(f); cl.onclick=()=>f.remove();
+    c.append(l1,' ',l2,' ',sv,' ',cl,h,' ',msg); tr.after(f); cl.onclick=()=>{f.remove();if(window.kumhoStockRefresh)window.kumhoStockRefresh.notify()};
     sv.onclick=async()=>{const v=i=>i.value===''?null:Number(i.value);
       let r=await SB().from('safety_stock').update({manual_safety:v(i1),manual_max:v(i2),updated_by:me&&me.user}).eq('item_code',x.item_code);
       if(r.error){msg.textContent='저장하지 못했습니다: '+errMsg(r.error); return} f.remove(); ssLoad(); ssAlert()}}
@@ -91,8 +93,11 @@
       if(r.error){st.textContent='계산하지 못했습니다: '+errMsg(r.error); return} await ssLoad(); st.textContent=`${r.data}개 품목의 안전재고를 계산했습니다. `+st.textContent; ssAlert()}}
 
   // 자재 현황판 알림 (권한 있는 사람만)
-  async function ssAlert(){const box=$('ss-alert'); if(!box) return; if(!me||!ok()){box.hidden=true; return}
-    let list; try{list=adjust(await loadAll())}catch(e){box.hidden=true; return}
+  let alertReload=0;
+  async function ssAlert(){const ticket=++alertReload,box=$('ss-alert'); if(!box) return; if(!me||!ok()){box.hidden=true; return}
+    const owner=me.user; let list; try{list=adjust(await loadAll())}catch(e){if(ticket===alertReload)box.hidden=true; return}
+    if(ticket!==alertReload)return;
+    if(!me||me.user!==owner||!ok()){box.hidden=true;return}
     const t=$('ss-atext'), ul=$('ss-alist'); ul.replaceChildren(); if(!list.length){box.hidden=true; return}
     const asof=(list.find(x=>x.as_of)||{}).as_of, n=k=>list.filter(x=>x.status===k).length;
     if(!asof){t.textContent='안전재고는 계산했지만 현재 재고가 없습니다. 안전재고 화면에서 현재 재고를 올려 주세요.'; box.className='rcalert ssalert'; box.hidden=false; return}
@@ -103,7 +108,21 @@
     top.forEach(s=>{const li=document.createElement('li'); li.textContent=s; ul.append(li)});
     box.className='rcalert ssalert'; box.hidden=false}
 
+  // 실시간 재고만 다시 읽어 설정 입력값을 덮어쓰지 않는다. 행 직접 편집 중에는 보존.
+  let stockReload=0;
+  window.safetyStockChanged=async function(id){
+    if(!me||!ok())return;
+    if(id==='board')return ssAlert();
+    if(id!=='safety'||$('ss-body').querySelector('input'))return;
+    const ticket=++stockReload,owner=me.user;
+    try{const list=await loadAll();if(ticket!==stockReload||!me||me.user!==owner||!ok()||$('ss-body').querySelector('input'))return;
+      rows=list;const asof=list.find(x=>x.as_of),fa=asof&&window.kumhoFresh?window.kumhoFresh.status(asof.as_of):null;
+      $('ss-asof').textContent=asof?'현재 재고 기준: '+(fa?fa.label:asof.as_of):'현재 재고를 아직 올리지 않았습니다.';
+      $('ss-asof').classList.toggle('stale',!!(fa&&fa.warn));
+      ssRender();
+    }catch(e){if(me&&me.user===owner&&ok())$('ss-status').textContent='재고 새로고침 실패: '+errMsg(e)}
+  };
   // 품목 사용·미사용이 바뀌거나 품목 목록을 늦게 불러오면 다시 그림
-  let rfT=null; window.safetyRefresh=function(){clearTimeout(rfT); rfT=setTimeout(()=>{if(!me||!ok()) return; if(typeof curItem!=='undefined'&&curItem==='safety'&&rows.length) ssRender(); if(typeof curItem!=='undefined'&&curItem==='board') ssAlert()},400)};
-  window.safetyOpen=function(id){if(!me) return; if(id==='safety'){ssSetup(); ssLoad()} else if(id==='board') ssAlert()};
+  let rfT=null; window.safetyRefresh=function(){clearTimeout(rfT); rfT=setTimeout(()=>{if(!me||!ok()) return; if(typeof curItem!=='undefined'&&curItem==='safety'&&rows.length&&!$('ss-body').querySelector('input')) ssRender(); if(typeof curItem!=='undefined'&&curItem==='board') ssAlert()},400)};
+  window.safetyOpen=function(id){if(!me) return; if(window.kumhoStockRefresh)window.kumhoStockRefresh.connect(); if(id==='safety'){ssSetup(); ssLoad()} else if(id==='board') ssAlert()};
 })();
