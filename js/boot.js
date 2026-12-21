@@ -36,5 +36,6 @@
     const was=me; me=profToMe(pr); saveLogin(me); if(!was){location.reload();return} applyLogin()})();
 
   let start=(location.hash||'').slice(1);
-  if(!ITEM[start]){try{start=localStorage.getItem('menu')}catch(e){}}
-  go(ITEM[start]?start:'dash',false); renderDash();
+  const known=x=>!!(ITEM[x]||ALIAS[x]);
+  if(!known(start)){try{start=localStorage.getItem('menu')}catch(e){}}
+  go(known(start)?start:'dash',false); renderDash();

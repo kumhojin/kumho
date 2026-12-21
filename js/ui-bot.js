@@ -3,7 +3,7 @@
   // 포털 도우미
   const chat=document.getElementById('chat'), cform=document.getElementById('cform'),
         cin=document.getElementById('c-in'), csend=document.getElementById('c-send');
-  const history=[];
+  const chatLog=[];  // 이름이 history면 브라우저 뒤로 가기(window.history)를 가려 버림
   function bubble(cls,txt){const m=document.createElement('div');m.className='msg '+cls;m.textContent=txt;chat.append(m);chat.scrollTop=chat.scrollHeight;return m}
   const rulesText=[...document.querySelectorAll('#rules tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent.trim()).join(': ')).join('\n');
   const teamsText=[...document.querySelectorAll('.team')].map(t=>[...t.children].map(c=>c.textContent.trim()).join(': ')).join('\n');
@@ -50,14 +50,14 @@ LOT·원자재·초물·불량 기록 질문은 search_records 도구로, 공지
     bubble('me',q); cin.value='';
     await getSample();
     if(!sample){bubble('bot','AI에 연결할 수 없습니다. 상단 「AI 설정」을 확인하세요.');return}
-    history.push({role:'user',content:q});
+    chatLog.push({role:'user',content:q});
     const out=bubble('bot','생각 중…'); csend.disabled=true;
     try{
-      const msgs=[{role:'user',content:SYS+'\n\n(이해했으면 다음 질문에 답하라)'},{role:'assistant',content:'네.'},...history.slice(-8)];
+      const msgs=[{role:'user',content:SYS+'\n\n(이해했으면 다음 질문에 답하라)'},{role:'assistant',content:'네.'},...chatLog.slice(-8)];
       const r=await sample(msgs,{tools,cache:false,modelTier:'quick',onText:({text})=>{out.textContent=text||'생각 중…'}});
-      out.textContent=r.text; history.push({role:'assistant',content:r.text});
+      out.textContent=r.text; chatLog.push({role:'assistant',content:r.text});
     }catch(err){
-      history.pop();
+      chatLog.pop();
       out.textContent=err&&err.code==='not_granted'?'LM Studio에 연결할 수 없습니다. LM Studio 서버(CORS 켜기)와 상단 AI 설정을 확인하세요.'
         :err&&err.code==='rate_limited'?'요청이 많습니다. 잠시 후 다시 물어봐 주세요.':'답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.';
     }

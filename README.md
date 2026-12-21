@@ -23,7 +23,7 @@
 | 대시보드 (일정 · 클레임 요약 · 안전재고 알림) | `ui-dashboard.js` | `docs` |
 | 품목 관리 · 현재 재고 | `ui-items.js` | `docs`(products/iteminfo/itemoff), `stock_now` |
 | 재고 | `ui-inventory.js` | `docs`(stock) |
-| 창고별 재고 | `ui-warehouse.js` | `stock_wh` |
+| 창고별 재고 (볼 수 있는 부서의 창고를 한 화면에) | `ui-warehouse.js` | `stock_wh` |
 | 안전재고 | `ui-safety.js`, `sql/safety_recalc_core.sql` | `safety_stock`, `safety_settings`, `sales_monthly` |
 | 생산 · 사상반 · 요청 | `ui-production.js` | `docs`(records/transfers/requests) |
 | 수주 · 납기 · 거래처 | `ui-orders.js` | `orders`, `partners` |
@@ -35,9 +35,17 @@
 | 시사출 | `ui-trials.js` | `docs` |
 | 게시판 | `ui-board.js` | `docs`(notices) |
 | 도우미 | `ui-bot.js` | — |
-| 공통 · 시작 | `core.js`, `boot.js`, `theme.js` | — |
+| 공통 · 시작 | `core.js`(메뉴 목록 `MENU`), `boot.js`, `theme.js` | — |
+| 메뉴 찾기 · 즐겨찾기 · 최근 화면 · 부서별 공지 탭 | `nav.js` | 이 기기 localStorage (계정별) |
 
 `docs` 테이블은 `col`(종류) + `data`(JSON) 형태로 여러 종류의 자료를 함께 보관합니다.
+
+## 메뉴
+
+- 메뉴는 하는 일별로 묶음: 홈 · 재고 · 생산 · 출하 · 영업 · 전표 · 이카운트 · 품질 · 고객 · 관리 (`core.js`의 `MENU`)
+- 각 메뉴의 세 번째 값은 **권한 부서**라 묶음을 옮겨도 그대로 둡니다. '계발'은 DB 값이고 화면에는 '개발'로 보입니다.
+- 예전 주소(`#wh_mat`, `#nprod` 등)는 `ALIAS`로 합친 화면에 연결됩니다.
+- 화면을 옮기면 주소(#화면)가 바뀌고 방문 기록에 쌓여서 뒤로 가기가 됩니다. 전역 변수 이름을 `history`로 짓지 마세요 (브라우저 뒤로 가기를 가림).
 
 ## 권한
 

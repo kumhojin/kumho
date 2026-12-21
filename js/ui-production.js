@@ -259,8 +259,8 @@
   // 메뉴 배지: 자재 쪽에 처리 전 요청 수
   function setBadge(host,n){if(!host) return; let bd=host.querySelector('.nbadge'); if(!bd){bd=document.createElement('span'); bd.className='nbadge'; const ar=host.querySelector('i'); ar?host.insertBefore(bd,ar):host.append(bd)} bd.textContent=n>99?'99+':n; bd.hidden=!n}
   function renderReqBadges(){const open=reqs.filter(s=>s.data().status==='요청').length;
-    setBadge(document.querySelector('.sitem[data-m="reqlist"]'),open);
-    const g=[...document.querySelectorAll('.sg')].find(w=>w.dataset.g&&w.dataset.g.startsWith('자재')); if(g) setBadge(g.querySelector('.sgroup'),open)}
+    document.querySelectorAll('.sitem[data-m="reqlist"]').forEach(b=>setBadge(b,open));
+    const g=[...document.querySelectorAll('.sg')].find(w=>w.dataset.g===ITEM.reqlist.g); if(g) setBadge(g.querySelector('.sgroup'),open)}
   // 알림벨 (관리자): 재료 요청, 요청 처리, 수량 오차
   const bellBtn=document.getElementById('bell'), bellPanel=document.getElementById('bellpanel');
   const seenKey=()=>'kumhoBellSeen_'+(me&&me.user||'');

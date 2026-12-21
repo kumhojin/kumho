@@ -20,7 +20,7 @@
 
   // 부서 탭
   const TEAMS={'홈':'', '생산':'사출 성형 · 일일 제품 입고현황 · 초물 LOT 기록','생산관리팀':'자재 · 완제품 재고 · 출하계획(CAN/CAC) · 이카운트 입고/판매입력',
-    '품질':'검사 · 불량 LOT 기록 · 불량 수량 집계','계발':'신규 품번 · 금형 계발','총무팀':'인사 · 총무 · 사내 공지'};
+    '품질':'검사 · 불량 LOT 기록 · 불량 수량 집계','계발':'신규 품번 · 금형 개발','총무팀':'인사 · 총무 · 사내 공지'};
   const DEFKIND={'생산':'초물','생산관리팀':'원자재','품질':'불량'};
   let team='홈';
   const AREA={'현장':'현장 · 사출 성형과 초물 확인. 이 작업장의 LOT 기록만 보입니다.','사상반':'사상반 · 반제품 검사 후 완제품과 불량으로 분류. 완제품은 창고로 보냅니다.'};
@@ -35,16 +35,21 @@
     document.getElementById('l-loc').value=a;
     try{localStorage.setItem('prodArea',a)}catch(e){}}
   areaSel.addEventListener('change',applyArea);
+  // 메뉴: 하는 일별로 묶음. 세 번째 값(t)은 권한 부서라 그대로 둠 (계발 = 개발, DB 값은 '계발')
   const MENU=[
-    {g:'공통',items:[['dash','대시보드','홈',['dash','links','teams']],['notice','공지사항','홈',['notice']],['bot','포털 도우미','홈',['bot']],['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']],['audit','변경 기록','홈',['auditbox']]]},
-    {g:'주요 정보',items:[['acct','계정 관리','홈',['acctbox']],['safety','안전재고','홈',['ssbox']],['items','품목 관리','홈',['itembox']]]},
-    {g:'자재 · 생산관리팀',items:[['board','자재 현황판','생산관리팀',['boardbox']],['wh_mat','창고별 재고','생산관리팀',['whbox']],['order','수주 · 납기','생산관리팀',['ordbox']],['partner','거래처 관리','생산관리팀',['ptbox']],['slipin','입고 등록','생산관리팀',['slipbox'],'입고'],['slipsale','판매 등록','생산관리팀',['slipbox'],'판매'],['slipbuy','구매 등록','생산관리팀',['slipbox'],'구매'],['stock','완제품 재고','생산관리팀',['stockbox']],['plan','출하 계획표','생산관리팀',['planbox']],
-      ['ec','이카운트 올릴 엑셀 만들기','생산관리팀',['ecbox']],['lotpm','LOT 기록','생산관리팀',['lot'],'원자재'],['ecards','이카운트 메뉴','생산관리팀',['ecards']],['pplan2','생산 계획표 · 호기 이력','생산관리팀',['pplanbox']],['reqlist','재료 요청 확인','생산관리팀',['reqinbox']],['qrin','일일 제품 입고현황 (QR)','생산관리팀',['qrinbox']],['npm','부서 공지','생산관리팀',['notice']]]},
-    {g:'생산',items:[['lotprod','LOT 기록','생산',['lot']],['wh_prod','창고별 재고','생산',['whbox']],['pplan','생산 계획표','생산',['pplanbox']],['reqnew','재료 요청','생산',['reqbox']],['qrlabel','QR 라벨 만들기','생산',['qrlabelbox']],['nprod','부서 공지','생산',['notice']]]},
-    {g:'품질',items:[['lotqc','불량 LOT','품질',['lot'],'불량'],['initqc','초물 LOT','품질',['lot'],'초물'],['nqc','부서 공지','품질',['notice']]]},
-    {g:'고객대응',items:[['claim','클레임 현황','고객대응',['claimbox']],['cpreg','고객 클레임 등록','고객대응',['cpbox']]]},
-    {g:'계발',items:[['trial','시험사출','계발',['trialbox']],['wh_dev','창고별 재고','계발',['whbox']],['ndev','부서 공지','계발',['notice']]]},
-    {g:'총무팀',items:[['evreg','일정 등록','총무팀',['evbox']],['nga','부서 공지','총무팀',['notice']]]}];
+    {g:'홈',items:[['dash','대시보드','홈',['dash','links','teams']],['notice','공지사항','홈',['notice']],['evreg','일정 등록','총무팀',['evbox']],['bot','포털 도우미','홈',['bot']]]},
+    {g:'재고',items:[['stock','완제품 재고','생산관리팀',['stockbox']],['wh','창고별 재고','홈',['whbox']],['board','자재 현황판','생산관리팀',['boardbox']],['safety','안전재고','홈',['ssbox']],['items','품목 관리','홈',['itembox']]]},
+    {g:'생산',items:[['pplan','생산 계획표 (생산팀)','생산',['pplanbox']],['pplan2','생산 계획표 · 호기 이력 (자재팀)','생산관리팀',['pplanbox']],['lotprod','생산 LOT 기록','생산',['lot']],['lotpm','자재 LOT 기록','생산관리팀',['lot'],'원자재'],
+      ['reqnew','재료 요청','생산',['reqbox']],['reqlist','재료 요청 확인','생산관리팀',['reqinbox']],['qrlabel','QR 라벨 만들기','생산',['qrlabelbox']],['qrin','일일 제품 입고현황 (QR)','생산관리팀',['qrinbox']],['trial','시험사출 (개발)','계발',['trialbox']]]},
+    {g:'출하 · 영업',items:[['order','수주 · 납기','생산관리팀',['ordbox']],['plan','출하 계획표','생산관리팀',['planbox']],['partner','거래처 관리','생산관리팀',['ptbox']]]},
+    {g:'전표 · 이카운트',items:[['slipin','입고 등록','생산관리팀',['slipbox'],'입고'],['slipsale','판매 등록','생산관리팀',['slipbox'],'판매'],['slipbuy','구매 등록','생산관리팀',['slipbox'],'구매'],
+      ['ec','이카운트에 올릴 엑셀 만들기','생산관리팀',['ecbox']],['ecards','이카운트 업무 안내','생산관리팀',['ecards']],['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']]]},
+    {g:'품질 · 고객',items:[['lotqc','불량 LOT','품질',['lot'],'불량'],['initqc','초물 LOT','품질',['lot'],'초물'],['claim','클레임 현황','고객대응',['claimbox']],['cpreg','고객 클레임 등록','고객대응',['cpbox']]]},
+    {g:'관리',items:[['acct','계정 관리','홈',['acctbox']],['audit','변경 기록','홈',['auditbox']]]}];
+  // 예전 메뉴 주소(즐겨찾기 · 북마크)는 합친 화면으로 보냄: [새 화면, 부서]
+  const ALIAS={wh_mat:['wh','wh_mat'],wh_prod:['wh','wh_prod'],wh_dev:['wh','wh_dev'],npm:['notice','생산관리팀'],nprod:['notice','생산'],nqc:['notice','품질'],ndev:['notice','계발'],nga:['notice','총무팀']};
+  const teamName=t=>t==='계발'?'개발':t;
+  let navSub=null, noticeDept='';
   const ITEM={}; MENU.forEach(g=>g.items.forEach(([id,label,t,show,kind])=>ITEM[id]={id,label,t,show,kind,g:g.g}));
   const SECTIONS=['qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
   const side=document.getElementById('side');
@@ -62,41 +67,48 @@
       box.classList.add('msheet'); document.body.append(box); shade.hidden=false}
     else if(box.parentNode!==wrap){box.classList.remove('msheet'); box.style.top=''; wrap.append(box);
       if(!document.querySelector('.msheet')) shade.hidden=true}}
-  MENU.forEach((g,gi)=>{
+  // 메뉴 묶음 하나 만들기 (즐겨찾기 묶음도 이것으로 만듦)
+  function groupEl(g,gid){
     const wrap=document.createElement('div'); wrap.className='sg'; wrap.dataset.g=g.g;
-    const h=document.createElement('button'); h.type='button'; h.className='sgroup'; h.id='sg'+gi;
-    h.innerHTML='<span></span><i aria-hidden="true"></i>'; h.firstChild.textContent=g.g;
+    const h=document.createElement('button'); h.type='button'; h.className='sgroup'; h.id=gid;
+    h.innerHTML='<span></span><i aria-hidden="true"></i>'; h.firstChild.textContent=g.label||g.g;
     const box=document.createElement('div'); box.className='sitems'; box.setAttribute('role','group'); box.setAttribute('aria-labelledby',h.id);
     h.onclick=()=>{const o=!wrap.classList.contains('open');
       if(mq.matches) side.querySelectorAll('.sg.open').forEach(w=>{if(w!==wrap) setOpen(w,false)});
       setOpen(wrap,o); if(!mq.matches){o?openG.add(g.g):openG.delete(g.g); saveOpen()}};
     g.items.forEach(([id,label])=>{const b=document.createElement('button'); b.type='button'; b.className='sitem'; b.dataset.m=id; b.textContent=label;
-      b.onclick=()=>{go(id,true); if(mq.matches) setOpen(wrap,false); try{history.replaceState(null,'','#'+id)}catch(e){}}; box.append(b)});
-    wrap.append(h,box); side.append(wrap)});
+      b.onclick=()=>{go(id,true); if(mq.matches) setOpen(wrap,false)}; box.append(b)});
+    wrap.append(h,box); return wrap}
+  MENU.forEach((g,gi)=>side.append(groupEl(g,'sg'+gi)));
   document.addEventListener('click',e=>{if(mq.matches&&!side.contains(e.target)&&!(e.target.closest&&e.target.closest('.msheet'))) side.querySelectorAll('.sg.open').forEach(w=>setOpen(w,false))});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mq.matches) side.querySelectorAll('.sg.open').forEach(w=>setOpen(w,false))});
   phone.addEventListener&&phone.addEventListener('change',()=>side.querySelectorAll('.sg.open').forEach(w=>{if(mq.matches) setOpen(w,false); else setOpen(w,true)}));
   side.addEventListener('scroll',()=>{if(phone.matches) side.querySelectorAll('.sg.open').forEach(w=>setOpen(w,false))},{passive:true});
   let curItem='dash';
-  function go(id,fromUser){let it=ITEM[id]||ITEM.dash; if(typeof canSee==='function'&&me&&(!canSee(it.t)||!menuOK(it.id))) it=ITEM.dash;
+  // fromPop: 뒤로/앞으로 버튼으로 온 것 (방문 기록을 새로 쌓지 않음)
+  function go(id,fromUser,fromPop){
+    if(ALIAS[id]){navSub=ALIAS[id][1]; if(ALIAS[id][0]==='notice') noticeDept=navSub; id=ALIAS[id][0]}
+    else if(fromUser&&!fromPop){navSub=null; if(id==='notice') noticeDept=''}
+    let it=ITEM[id]||ITEM.dash; if(typeof canSee==='function'&&me&&(!canSee(it.t)||!menuOK(it.id))) it=ITEM.dash;
     if(typeof isWorker==='function'&&isWorker()&&!workItems().includes(it.id)) it=ITEM[workItems()[0]]; curItem=it.id; team=it.t;
     side.querySelectorAll('.sitem').forEach(b=>b.setAttribute('aria-current',b.dataset.m===it.id?'page':'false'));
     side.querySelectorAll('.sg').forEach(w=>{const cur=w.dataset.g===it.g; w.classList.toggle('has-cur',cur);
       if(!mq.matches){if(cur){openG.add(it.g);saveOpen()} setOpen(w,openG.has(w.dataset.g))}});
     SECTIONS.forEach(x=>{const el=document.getElementById(x); if(el) el.hidden=!it.show.includes(x)});
-    document.getElementById('crumb').textContent=it.g==='공통'?it.label:`${it.g} › ${it.label}`;
+    document.getElementById('crumb').textContent=it.g==='홈'?it.label:`${it.g} › ${it.label}`;
     const th=document.getElementById('teamhead'); th.hidden=it.t==='홈';
     document.getElementById('th-name').textContent=it.label; document.getElementById('th-desc').textContent=TEAMS[it.t];
     if(typeof isWorker==='function'&&isWorker()) document.getElementById('th-desc').textContent=it.id==='xfer'?'자재(창고)로 보낸 수량과 불량 수량을 품번·LOT별로 적고 저장하세요.':it.id==='recv'?'생산(사상반)에서 받은 수량을 품번·LOT별로 적고 저장하세요.':it.id==='reqnew'?'필요한 재료와 수량을 적고 요청하세요. 자재가 처리하면 상태가 바뀝니다.':'';
-    document.getElementById('n-scope').textContent=it.t==='홈'?'전 부서':it.t+' + 전체';
-    document.getElementById('n-team').value=it.t==='홈'?'전체':it.t;
+    const nd=it.id==='notice'?noticeDept:(it.t==='홈'?'':it.t);
+    document.getElementById('n-scope').textContent=nd?teamName(nd)+' + 전체':'전 부서';
+    document.getElementById('n-team').value=nd||'전체'; if(typeof noticeTabs==='function') noticeTabs();
     document.getElementById('prod-areawrap').hidden=it.id!=='lotprod';
     if(it.show.includes('slipbox')) setSlipType(it.kind);
     if(it.id==='items') try{renderItems()}catch(e){}
     if(it.id==='hist'||it.id==='imp'||it.id==='audit') try{histOpen(it.id)}catch(e){}
     if(it.id==='order'||it.id==='partner'||it.id==='dash') try{ordersOpen(it.id)}catch(e){}
     if(it.id==='safety'||it.id==='board') try{safetyOpen(it.id)}catch(e){}
-    if(/^wh_/.test(it.id)) try{whOpen(it.id)}catch(e){}
+    if(it.id==='wh') try{whOpen(navSub)}catch(e){}
     if(it.id==='qrin'||it.id==='qrlabel'){const f=document.querySelector('#'+it.id+'box iframe'); if(f&&!f.getAttribute('src')) f.src=f.dataset.src; if(f) setTimeout(()=>{try{f.focus(); const s=f.contentDocument&&f.contentDocument.getElementById('scan'); if(s) s.focus()}catch(e){}},300)}
     if(it.id==='lotprod') applyArea();
     else if(it.show.includes('lot')){const lb=document.querySelector('#llocs button[data-l="전체"]'); if(lb) lb.click();
@@ -105,10 +117,15 @@
     try{localStorage.setItem('menu',it.id)}catch(e){}
     if(typeof applyPerm==='function') try{applyPerm()}catch(e){}
     if(fromUser) window.scrollTo({top:0});
+    // 주소(#화면)와 뒤로 가기: 직접 옮긴 화면만 방문 기록에 쌓음
+    if(!fromPop){const h='#'+it.id; try{if(fromUser&&location.hash!==h) history.pushState({m:it.id},'',h); else history.replaceState({m:it.id},'',h)}catch(e){}}
+    if(fromUser&&typeof navRecent==='function') navRecent(it.id);
+    if(typeof navMark==='function') navMark();
   }
+  window.addEventListener('popstate',()=>{const id=(location.hash||'').slice(1); go(ITEM[id]||ALIAS[id]?id:'dash',false,true)});
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,true));
   document.getElementById('k-q').addEventListener('input',()=>renderDash());
-  document.getElementById('brand').addEventListener('click',e=>{e.preventDefault(); go('dash',true); try{history.replaceState(null,'','#dash')}catch(x){}});
+  document.getElementById('brand').addEventListener('click',e=>{e.preventDefault(); go('dash',true)});
   function renderDash(){
     try{
       const m=stockMap(); const live=[...m.values()].filter(e=>e.qty!==0);
@@ -218,13 +235,14 @@
   function editBtn(fn){const b=document.createElement('button'); b.type='button'; b.className='ghost editbtn'; b.textContent='수정'; b.onclick=e=>{e.stopPropagation(); fn()}; return b}
   function fmt(ts){const t=new Date(ts);return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
   async function render(){
-    renderDash(); const shown=docs.filter(s=>{const tm=s.data().team||'전체';return team==='홈'||tm==='전체'||tm===team});
+    renderDash(); const dpt=curItem==='notice'?noticeDept:(team==='홈'?'':team);
+    const shown=docs.filter(s=>{const tm=s.data().team||'전체';return !dpt||tm==='전체'||tm===dpt});
     list.replaceChildren(); empty.hidden=shown.length>0;
     let ps={}; const ids=[...new Set(shown.map(x=>x.data().author).filter(Boolean))];
     if(user&&ids.length){try{ps=await user.profiles(ids)}catch(e){}}
     for(const s of shown){
       const n=s.data(), li=document.createElement('li');
-      const pill=document.createElement('span'); pill.className='pill'+(n.team==='전체'?' all':''); pill.textContent=n.team||'전체';
+      const pill=document.createElement('span'); pill.className='pill'+(n.team==='전체'?' all':''); pill.textContent=teamName(n.team||'전체');
       const t=document.createElement('span'); t.className='n-title'; t.textContent=n.title||'';
       const m=document.createElement('span'); m.className='n-meta';
       m.textContent=`${(ps[n.author]&&ps[n.author].name)||'직원'} · ${fmt(n.createdAt)}`;

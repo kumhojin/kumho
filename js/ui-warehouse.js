@@ -11,13 +11,18 @@
   const DEPT={
     wh_mat:{label:'자재 · 생산관리팀',tabs:[['제품창고'],['원재료창고'],['부자재창고'],['불량창고']]},
     wh_prod:{label:'생산',tabs:[['사출공정'],['검사반',null,'검사반 (사상반 · 반제품)']]},
-    wh_dev:{label:'계발',tabs:[['개발창고']]}};
-  let data=null, loading=null, cur='wh_mat', tab='all';
+    wh_dev:{label:'개발',team:'계발',tabs:[['개발창고']]}};
+  DEPT.wh_mat.team='생산관리팀'; DEPT.wh_prod.team='생산';
+  // 한 화면으로 합침: 볼 수 있는 부서의 창고 탭만 모음
+  const seeDept=k=>typeof canSee!=='function'||canSee(DEPT[k].team);
+  window.whDeptOK=()=>['wh_mat','wh_prod','wh_dev'].some(seeDept);
+  DEPT.wh={label:'',get tabs(){return ['wh_mat','wh_prod','wh_dev'].filter(seeDept).flatMap(k=>DEPT[k].tabs.map(t=>[t[0],t[1],t[2],k]))}};
+  let data=null, loading=null, cur='wh', tab='all';
   const canSeeStock=()=>!!me&&(can('safety')||can('stockEdit'));
   async function load(){if(data) return data; if(loading) return loading; const sb=window.kumhoSB&&kumhoSB();
     loading=(async()=>{const out=[]; for(let f=0;f<50000;f+=1000){const r=await sb.from('stock_wh').select('item_code,wh,qty,item_name,spec,as_of').order('wh').order('item_code').range(f,f+999); if(r.error) throw r.error; out.push(...r.data); if(r.data.length<1000) break}
       data=out; loading=null; return out})(); return loading}
-  function tabsOf(id){return DEPT[id].tabs.map(([wh,filt,label])=>({wh,filt,label:label||wh}))}
+  function tabsOf(id){return DEPT[id].tabs.map(([wh,filt,label,dept])=>({wh,filt,label:label||wh,dept}))}
   function rowsFor(t){return data.filter(x=>x.wh===t.wh&&(!t.filt||t.filt(x.item_code)))}
   function render(){const d=DEPT[cur], T=tabsOf(cur), tb=$('wh-body'), hd=$('wh-head'), q=$('wh-q').value.trim().toLowerCase(), showOff=!$('wh-off').checked;
     const off=c=>{try{return typeof isOff==='function'&&isOff(c)}catch(e){return false}};
@@ -43,9 +48,11 @@
         td(tr,x.item_code,'nowrap'); td(tr,x.item_name||''); td(tr,x.spec||''); td(tr,kindOf(x.item_code)+(off(x.item_code)?' · 미사용':'')); const c=td(tr,N(x.qty),'num'); if(x.qty<0) c.classList.add('neg'); tb.append(tr)})}
     $('wh-empty').hidden=!!list.length;
     const asof=(data.find(x=>x.as_of)||{}).as_of, neg=tab==='all'?list.filter(e=>e.q.some(v=>v<0)).length:list.filter(x=>x.qty<0).length;
-    $('wh-status').textContent=`${d.label} · ${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof||'-'}`}
-  window.whOpen=async function(id){if(!DEPT[id]) return; if(cur!==id){cur=id; tab='all'}
-    $('wh-title').textContent=`창고별 재고 · ${DEPT[id].label}`;
+    $('wh-status').textContent=`${d.label?d.label+' · ':''}${list.length}개 품목${list.length>800?' (앞 800개만 표시 · 찾기로 좁혀 주세요)':''}${neg?` · 마이너스 재고 ${neg}개 (이카운트 재고 확인 필요)`:''} · 이카운트 기준 ${asof||'-'}`}
+  // sub: 예전 부서 메뉴(wh_mat 등)로 왔으면 그 부서 첫 창고 탭을 엶
+  window.whOpen=async function(sub){cur='wh'; const T=tabsOf('wh');
+    if(sub&&DEPT[sub]){const i=T.findIndex(t=>t.dept===sub); tab=i<0?'all':String(i)} else if(!(tab==='all'||T[+tab])) tab='all';
+    $('wh-title').textContent='창고별 재고';
     if(!canSeeStock()){$('wh-status').textContent='재고 수량은 계정 관리에서 허락받은 사람만 볼 수 있습니다.'; $('wh-body').replaceChildren(); $('wh-head').replaceChildren(); $('wh-tabs').replaceChildren(); return}
     $('wh-status').textContent='불러오는 중…';
     try{await load(); render()}catch(e){$('wh-status').textContent='불러오지 못했습니다: '+(e&&e.message||e)}};

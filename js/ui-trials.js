@@ -34,7 +34,7 @@
     const m=String(x.round||'').match(/(\d+)/); x.round=m?String(x.round).replace(m[1],Number(m[1])+1):''; x.date=x.next||todayISO; x.next=''; x.result='진행중'; x.qty=''; x.good=''; x.issue=''; x.fix=''; x.defects=[];
     trEdit(null,x); tg('tr-status').textContent='조건을 복사했습니다. 바뀐 값만 고치고 저장하세요.'};
   tg('trform').addEventListener('submit',async e=>{e.preventDefault(); const st=tg('tr-status');
-    if(!db||!canEditTeam('계발')){st.textContent='계발 수정 권한이 있어야 저장할 수 있습니다.';return}
+    if(!db||!canEditTeam('계발')){st.textContent='개발 수정 권한이 있어야 저장할 수 있습니다.';return}
     const rec={}; TF.forEach(k=>{let v=tg('t-'+k).value.trim(); if((k==='qty'||k==='good')&&v!=='') v=Number(v); rec[k]=v}); rec.item=String(rec.item).toUpperCase(); rec.defects=getDef(); rec.updatedBy=myId; rec.updatedAt=Date.now();
     if(trCur){const old=trials.find(c=>c.id===trCur), ox=old?old.data():{};
       const LB={date:'시험일',round:'차수',item:'품번',name:'품명',partner:'거래처',mold:'금형 번호',mc:'호기',resin:'원료',temp:'실린더 온도',mtemp:'금형 온도',pres:'사출 압력',speed:'사출 속도',hold:'보압 · 시간',cycle:'사이클',dry:'건조',clamp:'형체력',meter:'계량 · 배압',weight:'제품 중량',shot:'런너 포함 중량',cav:'캐비티 수',qty:'시험 수량',good:'양품 수량',result:'결과',owner:'담당',issue:'문제점',fix:'개선 사항',next:'다음 시험 예정일'};
