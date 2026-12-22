@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261215a">
+<link rel="stylesheet" href="css/app.css?v=20261222a">
 
 <script>document.body.classList.add('locked')</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="khmark" viewBox="0 0 290 202"><path fill="#F2C443" fill-rule="evenodd" d="M0 0H136V20L172 0H290V70L276 94L290 118V202H192L148 158L136 168V202H0Z M52 51H88V81H192V51H228V145H192V121H88V145H52Z"/></symbol></svg>
@@ -46,7 +46,7 @@
 </div>
 <header class="top"><div class="topbar">
   <a class="brand" id="brand" href="#dash" title="대시보드로"><svg class="kmark" viewBox="0 0 290 202" aria-hidden="true"><use href="#khmark"/></svg><b>금호정공</b><span>사내 업무 시스템</span></a>
-  <div class="crumb" id="crumb">대시보드</div>
+  <div class="crumb" id="crumb">대시보드</div><button type="button" class="favbtn" id="favbtn" aria-pressed="false" title="이 화면을 즐겨찾기에 추가">☆</button>
   <div class="today"><b id="today">—</b> <span id="weekday"></span></div>
   <div class="who"><span id="who-name"></span><button type="button" class="bellbtn" id="bell" hidden aria-label="알림" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="nbadge" id="bell-n" hidden>0</span></button> <button type="button" class="themebtn" data-theme-btn>테마</button> <button type="button" id="ai-set" onclick="kumhoAISettings()">AI 설정</button> <button type="button" id="pw-open">비밀번호</button> <button type="button" id="logout">로그아웃</button></div>
 </div></header>
@@ -67,7 +67,7 @@
     <form id="acform" class="sform">
       <label for="ac-user">아이디<input id="ac-user" maxlength="30" pattern="[A-Za-z0-9_.-]+" placeholder="영문·숫자" required></label>
       <label for="ac-name">이름<input id="ac-name" maxlength="20" required></label>
-      <label for="ac-team">부서<select id="ac-team"><option>본사</option><option>생산</option><option>생산관리팀</option><option>품질</option><option>계발</option><option>총무팀</option></select></label>
+      <label for="ac-team">부서<select id="ac-team"><option>본사</option><option>생산</option><option>생산관리팀</option><option>품질</option><option value="계발">개발</option><option>총무팀</option></select></label>
       <label for="ac-pass">비밀번호<input id="ac-pass" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상 (수정 시 비우면 유지)"></label>
       <label for="ac-role">권한<select id="ac-role"><option value="user">일반</option><option value="lead">팀장</option><option value="manager">관리자</option><option value="worker">작업자</option><option value="admin">시스템 관리자</option></select></label>
       <label for="ac-station" id="ac-wwrap" hidden>작업장<select id="ac-station"><option value="생산">생산 작업자 (재료 요청)</option><option value="사상반">생산 사상반 (QR 라벨 만들기)</option><option value="자재">자재 작업자 (일일 제품 입고현황 QR 스캔)</option></select></label>
@@ -76,7 +76,7 @@
           <span>자재 · 생산관리팀</span><select data-t="생산관리팀"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
           <span>생산</span><select data-t="생산"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
           <span>품질</span><select data-t="품질"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
-          <span>계발</span><select data-t="계발"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
+          <span>개발</span><select data-t="계발"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
           <span>총무팀</span><select data-t="총무팀"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
           <span>고객대응 (클레임)</span><select data-t="고객대응"><option value="edit">보기+수정</option><option value="view">보기만</option><option value="none">숨김</option></select>
         </div>
@@ -100,6 +100,7 @@
 
   <section class="panel" id="dash" aria-labelledby="h-dash">
     <h2 id="h-dash">대시보드 <span class="tag" id="dash-at"></span></h2>
+    <div class="quick" id="quick"><b>자주 쓰는 화면</b><div class="qlist" id="quick-list"></div></div>
     <div class="rcalert" id="rc-alert" hidden role="status"><span></span><button type="button" onclick="location.hash='recon2';location.reload()">오차 확인</button></div>
     <div class="kpis">
       <div class="kpi ksearch"><label for="k-q"><span>재고 찾기</span></label><input id="k-q" placeholder="품번 또는 LOT" autocomplete="off"><em id="k-stock2">찾으면 창고 재고 수량이 나옵니다</em></div>
@@ -141,13 +142,14 @@
       <form class="notice-form" id="nform" data-write>
         <div class="row">
           <select id="n-team" aria-label="대상 부서">
-            <option value="전체">전체</option><option>생산</option><option>생산관리팀</option><option>품질</option><option>계발</option><option>총무팀</option>
+            <option value="전체">전체</option><option>생산</option><option>생산관리팀</option><option>품질</option><option value="계발">개발</option><option>총무팀</option>
           </select>
           <input id="n-title" class="grow" maxlength="80" placeholder="제목 (예: 2호기 금형 교체 일정)" required>
         </div>
         <textarea id="n-body" maxlength="1000" placeholder="내용"></textarea>
         <div class="row" style="justify-content:space-between"><span class="status" id="n-status"></span><button type="submit" id="n-submit">공지 올리기</button></div>
       </form>
+      <div class="tabs" role="tablist" id="n-filter" aria-label="부서별 공지"></div>
       <ul class="notices" id="nlist"></ul>
       <div class="empty" id="nempty">아직 공지가 없습니다. 위 입력란에 제목을 쓰고 ‘공지 올리기’를 누르면 모든 직원에게 보입니다.</div>
     </section>
@@ -611,7 +613,7 @@
 
   <section class="panel" id="whbox" aria-labelledby="wh-title">
     <h2 id="wh-title">창고별 재고</h2>
-    <p class="hint">이카운트 창고별재고현황을 부서별로 나눠 보여 줍니다. 탭을 눌러 창고마다 무엇이 얼마나 있는지 보세요. 검사반은 품번으로 나눕니다 — 20으로 시작하는 반제품은 생산, 21 완제품 · 40 상품 · 31 부재료는 자재 · 생산관리팀. 마이너스 재고는 빨간색입니다.</p>
+    <p class="hint">이카운트 창고별재고현황입니다. 볼 수 있는 부서의 창고가 모두 탭으로 나옵니다. 탭을 눌러 창고마다 무엇이 얼마나 있는지 보세요. 검사반은 품번으로 나눕니다 — 20으로 시작하는 반제품은 생산, 21 완제품 · 40 상품 · 31 부재료는 자재 · 생산관리팀. 마이너스 재고는 빨간색입니다.</p>
     <div class="row"><input id="wh-q" class="grow" placeholder="품목코드 · 품목명 · 규격 · 구분으로 찾기" autocomplete="off"><label class="nowrap"><input type="checkbox" id="wh-off" style="width:auto"> 미사용 품목 숨기기</label></div>
     <div class="tabs" role="tablist" id="wh-tabs"></div>
     <div class="status" id="wh-status"></div>
@@ -754,7 +756,7 @@
       <div class="team"><b>생산</b><p>사출 성형 · 일일 제품 입고현황 작성</p></div>
       <div class="team"><b>자재 · 생산관리팀</b><p>재고 · 출하계획 · 이카운트 입고/판매입력</p></div>
       <div class="team"><b>품질</b><p>검사 · 불량 수량 집계</p></div>
-      <div class="team"><b>계발</b><p>신규 품번 · 금형 계발</p></div>
+      <div class="team"><b>개발</b><p>신규 품번 · 금형 개발</p></div>
       <div class="team"><b>총무팀</b><p>인사 · 총무 · 사내 공지</p></div>
     </div>
   </section>
@@ -764,23 +766,24 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=20261023b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/core.js?v=20261023b"></script>
+<script src="js/core.js?v=20261221a"></script>
+<script src="js/nav.js?v=20261221a"></script>
 <script src="js/ui-inventory.js?v=20261023b"></script>
 <script src="js/ui-shipping.js?v=20261215e"></script>
 <script src="js/ui-ecount.js?v=20261023b"></script>
 <script src="js/ui-slips.js?v=20261023b"></script>
 <script src="js/ui-items.js?v=20261023b"></script>
-<script src="js/ui-production.js?v=20261215a"></script>
+<script src="js/ui-production.js?v=20261222a"></script>
 <script src="js/ui-claims.js?v=20261023b"></script>
-<script src="js/ui-trials.js?v=20261023b"></script>
+<script src="js/ui-trials.js?v=20261221a"></script>
 <script src="js/ui-dashboard.js?v=20261023b"></script>
-<script src="js/auth.js?v=20261023b"></script>
+<script src="js/auth.js?v=20261221a"></script>
 <script src="js/ui-board.js?v=20261023b"></script>
-<script src="js/ui-bot.js?v=20261023b"></script>
+<script src="js/ui-bot.js?v=20261221a"></script>
 <script src="js/ui-history.js?v=20261023b"></script>
 <script src="js/ui-orders.js?v=20261215d"></script>
-<script src="js/ui-warehouse.js?v=20261215b"></script>
+<script src="js/ui-warehouse.js?v=20261222a"></script>
 <script src="js/freshness.js?v=20261215b"></script><script src="js/ui-safety.js?v=20261215b"></script><script src="js/ui-apikeys.js?v=20261215a"></script><script src="js/ui-aiwork.js?v=20261215a"></script>
-<script src="js/boot.js?v=20261023b"></script>
+<script src="js/boot.js?v=20261222a"></script>
 
 </body></html>

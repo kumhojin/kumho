@@ -41,7 +41,7 @@
   function canEditTeam(t){if(!me) return false; if(t==='홈') return true; return permOf(me).teams[t]==='edit'}
   function can(k){return !!me&&permOf(me)[k]}
   // 공통 메뉴 중 권한이 필요한 것: 계정 관리 · 변경 기록 = 시스템 관리자, 거래 내역 · 자료 가져오기 = 계정 관리에서 체크한 사람
-  function menuOK(id){if(!me) return true; if(id==='acct'||id==='audit') return me.role==='admin'; if(id==='hist') return !!(can('history')||can('import')); if(id==='imp') return !!can('import'); if(id==='bot') return !!window.kumhoAIOK; if(id==='safety') return !!can('safety'); if(/^wh_/.test(id)) return !!(can('safety')||can('stockEdit')); return true}
+  function menuOK(id){if(!me) return true; if(id==='acct'||id==='audit') return me.role==='admin'; if(id==='hist') return !!(can('history')||can('import')); if(id==='imp') return !!can('import'); if(id==='bot') return !!window.kumhoAIOK; if(id==='safety') return !!can('safety'); if(id==='wh') return !!(can('safety')||can('stockEdit'))&&(typeof whDeptOK!=='function'||whDeptOK()); return true}
   const LBL={edit:'수정',view:'보기',none:'숨김'};
   function findAcct(u){u=String(u||'').trim().toLowerCase(); const a=accounts.find(x=>x.data().user===u); return a?a.data():null}
   // 로그인은 하루 한 번: 같은 날(이 기기) 동안 유지, 날짜가 바뀌면 다시 로그인
@@ -64,9 +64,7 @@
   function applyLogin(){const L=document.getElementById('login'); myId=me?me.user:null; if(!me){document.body.classList.remove('worker'); try{document.getElementById('bell').hidden=true;document.getElementById('bellpanel').hidden=true}catch(e){}}
     if(me){L.hidden=true; document.body.classList.remove('locked'); applyPerm();
       document.getElementById('who-name').textContent=`${me.name} · ${me.role==='worker'?(me.station==='생산'?'생산 작업자':me.station==='사상반'?'생산 사상반':'자재 작업자'):(me.team||'')}${me.role==='admin'?' · 시스템 관리자':isMgrAcct(me)?' · 관리자':isExecAcct(me)?' · '+me.perm.title:isLeadAcct(me)?' · 팀장':''}`;
-      side.querySelectorAll('.sg').forEach(w=>{const g=MENU.find(m=>m.g===w.dataset.g), t=g&&g.items[0]&&g.items[0][2]; w.hidden=!!t&&!canSee(t)});
-      side.querySelectorAll('.sitem').forEach(b=>{if(!menuOK(b.dataset.m)){b.hidden=true;return} b.hidden=isWorker()&&!workItems().includes(b.dataset.m)});
-      if(isWorker()) side.querySelectorAll('.sg').forEach(w=>{w.hidden=![...w.querySelectorAll('.sitem'),...((w._box&&w._box.querySelectorAll('.sitem'))||[])].some(b=>!b.hidden)});
+      refreshMenu();
       document.body.classList.toggle('worker',isWorker());
       try{renderRcAlert(); renderBell(); renderReqBadges(); renderReqs(); renderXfers(); renderRecv()}catch(e){}
       try{renderCal()}catch(e){}
@@ -104,7 +102,7 @@
   me=loadLogin();
   function renderAccts(){const tb=document.getElementById('ac-list'); tb.replaceChildren();
     // 부서별로 묶고, 부서 안에서는 팀장이 맨 위 → 관리자 → 일반 → 작업자, 같으면 이름 순
-    const TORD=['본사','총무팀','생산관리팀','생산','품질','계발'], TLBL={'생산관리팀':'자재 · 생산관리팀'};
+    const TORD=['본사','총무팀','생산관리팀','생산','품질','계발'], TLBL={'생산관리팀':'자재 · 생산관리팀','계발':'개발'};
     const rank=x=>x.role==='admin'?0:isExecAcct(x)?({사장:1,전무:2,상무:3}[x.perm.title]||3):isLeadAcct(x)?4:isMgrAcct(x)?5:x.role==='worker'?7:6;
     const tk=x=>{const i=TORD.indexOf(x.team||''); return i<0?TORD.length:i};
     const rows=[...accounts].sort((a,b)=>{const x=a.data(), y=b.data(); return tk(x)-tk(y)||String(x.team||'').localeCompare(String(y.team||''))||rank(x)-rank(y)||String(x.name||x.user).localeCompare(String(y.name||y.user))});
@@ -112,7 +110,7 @@
     rows.forEach(s=>{const x=s.data(), tr=document.createElement('tr');
       if((x.team||'')!==lastTeam){lastTeam=x.team||''; const n=rows.filter(r=>(r.data().team||'')===lastTeam).length;
         const h=document.createElement('tr'); h.className='acgrp'; const td=document.createElement('td'); td.colSpan=7; td.textContent=`${TLBL[lastTeam]||lastTeam||'부서 없음'} · ${n}명`; h.append(td); tb.append(h)} const c=t=>{const td=document.createElement('td');td.textContent=t;tr.append(td);return td};
-      c(x.user); c(x.name); c(x.team||''); c(roleLabel(x)); c(x.role==='worker'?(x.station==='자재'?'일일 제품 입고현황 (QR)':x.station==='생산'?'재료 요청':'QR 라벨 만들기'):ALLTEAMS.map(t=>`${t==='생산관리팀'?'자재':t} ${LBL[permOf(x).teams[t]]}`).join(' · '));
+      c(x.user); c(x.name); c(teamName(x.team||'')); c(roleLabel(x)); c(x.role==='worker'?(x.station==='자재'?'일일 제품 입고현황 (QR)':x.station==='생산'?'재료 요청':'QR 라벨 만들기'):ALLTEAMS.map(t=>`${t==='생산관리팀'?'자재':teamName(t)} ${LBL[permOf(x).teams[t]]}`).join(' · '));
       {const p=permOf(x); c(x.role==='worker'?'입력만':[p.notice&&'공지',p.price&&(p.priceEdit?'단가 수정':'단가'),p.item&&'품목 수정',p.itemToggle&&'사용·미사용',p.history&&'거래 내역',p.import&&'가져오기',p.safety&&'안전재고',p.stockEdit&&'재고 고치기'].filter(Boolean).join(', ')||'없음')}
       const a=c(''); a.style.whiteSpace='nowrap'; const self=!!(me&&me.user===x.user); if(!x.fixed){const ed=document.createElement('button'); ed.type='button'; ed.className='ghost'; ed.textContent='수정';
         ed.onclick=()=>{document.getElementById('ac-user').value=x.user; document.getElementById('ac-name').value=x.name||''; document.getElementById('ac-team').value=x.team||'생산';
