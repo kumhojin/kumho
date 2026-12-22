@@ -54,6 +54,12 @@
         else stc.textContent=o.status;
       mkTd(tr,(late?'납기 지남 · ':soon?'곧 납기 · ':'')+(o.memo||''));
       const a=mkTd(tr,''); a.className='nowrap';
+      if(ok&&open){const p=btn('출하계획','ghost',async()=>{
+        p.disabled=true;
+        try{await window.shippingFromOrder(o.id)}
+        catch(e){st.textContent=e.message||'출하 계획표를 열지 못했습니다.'}
+        finally{p.disabled=false}
+      }); a.append(p,' ')}
       if(ok){a.append(btn('고치기','ghost',()=>{ordFill(o); $('ordform').scrollIntoView({behavior:'smooth',block:'start'})}),' ');
         const d=btn('지우기','ghost',async()=>{if(d.dataset.c!=='1'){d.dataset.c='1'; d.textContent='지우기 확인'; return}
           const u=await SB().from('orders').delete().eq('id',o.id); st.textContent=u.error?'지우지 못했습니다: '+errMsg(u.error):'지웠습니다.'; ordLoad(); renderSummary()}); a.append(d)}
