@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261222a">
+<link rel="stylesheet" href="css/app.css?v=20261222b">
 
 <script>document.body.classList.add('locked')</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="khmark" viewBox="0 0 290 202"><path fill="#F2C443" fill-rule="evenodd" d="M0 0H136V20L172 0H290V70L276 94L290 118V202H192L148 158L136 168V202H0Z M52 51H88V81H192V51H228V145H192V121H88V145H52Z"/></symbol></svg>
@@ -132,11 +132,29 @@
       <div class="dcol"><h3>최근 재고 변동</h3><ul class="dlist" id="d-moves"></ul></div>
     </div>
   </section>
+
+  <section class="panel" id="evbox" aria-labelledby="h-evreg">
+    <h2 id="h-evreg">일정 등록 <span class="tag">총무팀</span></h2>
+    <p class="hint">위 달력에서 날짜를 누르면 그 날짜로 바뀝니다. 등록한 일정은 모든 직원의 대시보드 달력에 보입니다.</p>
+    <form id="evform" data-write class="frbform">
+      <div class="g4">
+        <label>날짜<input id="ev-date" type="date" required></label>
+        <label>시간 (선택)<input id="ev-time" type="time"></label>
+        <label class="wide">일정<input id="ev-title" maxlength="60" placeholder="예: 소방 점검, 전체 회의" required></label>
+        <label class="wide">메모 (선택)<input id="ev-body" maxlength="200"></label>
+      </div>
+      <div class="row" style="justify-content:space-between"><span class="status" id="ev-status"></span><button type="submit" id="ev-save">일정 추가</button></div>
+    </form>
+    <h3 class="subh">다가오는 일정</h3>
+    <div class="scroll"><table class="rules sliplist"><thead><tr><th>날짜</th><th>시간</th><th>일정</th><th>메모</th><th>등록</th><th></th></tr></thead><tbody id="ev-admin"></tbody></table></div>
+    <div class="empty" id="ev-aempty">다가오는 일정이 없습니다.</div>
+  </section>
   <div class="teamhead" id="teamhead" hidden>
     <div class="th-row"><h2 id="th-name"></h2>
       <label for="prod-area" id="prod-areawrap" class="area" hidden>작업장<select id="prod-area"><option value="현장">현장</option><option value="사상반">사상반</option></select></label>
     </div>
     <p id="th-desc"></p></div>
+  <div class="tabs scrtabs" role="tablist" id="scrtabs" aria-label="이 화면의 탭" hidden></div>
     <section class="panel" id="notice" aria-labelledby="h-notice">
       <h2 id="h-notice">공지사항 <span class="tag" id="n-scope">전 부서</span></h2>
       <form class="notice-form" id="nform" data-write>
@@ -564,21 +582,6 @@
   </section>
 
 
-  <section class="panel" id="evbox" aria-labelledby="h-evreg">
-    <h2 id="h-evreg">일정 등록 <span class="tag">총무팀 · 대시보드 달력에 표시</span></h2>
-    <form id="evform" data-write class="frbform">
-      <div class="g4">
-        <label>날짜<input id="ev-date" type="date" required></label>
-        <label>시간 (선택)<input id="ev-time" type="time"></label>
-        <label class="wide">일정<input id="ev-title" maxlength="60" placeholder="예: 소방 점검, 전체 회의" required></label>
-        <label class="wide">메모 (선택)<input id="ev-body" maxlength="200"></label>
-      </div>
-      <div class="row" style="justify-content:space-between"><span class="status" id="ev-status"></span><button type="submit" id="ev-save">일정 추가</button></div>
-    </form>
-    <h3 class="subh">다가오는 일정</h3>
-    <div class="scroll"><table class="rules sliplist"><thead><tr><th>날짜</th><th>시간</th><th>일정</th><th>메모</th><th>등록</th><th></th></tr></thead><tbody id="ev-admin"></tbody></table></div>
-    <div class="empty" id="ev-aempty">다가오는 일정이 없습니다.</div>
-  </section>
 
   <section class="panel" id="cpbox" aria-labelledby="h-cpreg">
     <h2 id="h-cpreg">고객 클레임 등록 <span class="tag">고객대응 · 클레임 현황 · 대시보드 달력에 표시</span></h2>
@@ -766,18 +769,18 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=20261023b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/core.js?v=20261221a"></script>
-<script src="js/nav.js?v=20261221a"></script>
+<script src="js/core.js?v=20261222b"></script>
+<script src="js/nav.js?v=20261222b"></script>
 <script src="js/ui-inventory.js?v=20261023b"></script>
 <script src="js/ui-shipping.js?v=20261215e"></script>
 <script src="js/ui-ecount.js?v=20261023b"></script>
 <script src="js/ui-slips.js?v=20261023b"></script>
 <script src="js/ui-items.js?v=20261023b"></script>
-<script src="js/ui-production.js?v=20261222a"></script>
+<script src="js/ui-production.js?v=20261222b"></script>
 <script src="js/ui-claims.js?v=20261023b"></script>
 <script src="js/ui-trials.js?v=20261221a"></script>
-<script src="js/ui-dashboard.js?v=20261023b"></script>
-<script src="js/auth.js?v=20261221a"></script>
+<script src="js/ui-dashboard.js?v=20261222b"></script>
+<script src="js/auth.js?v=20261222b"></script>
 <script src="js/ui-board.js?v=20261023b"></script>
 <script src="js/ui-bot.js?v=20261221a"></script>
 <script src="js/ui-history.js?v=20261023b"></script>

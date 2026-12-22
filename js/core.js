@@ -35,22 +35,42 @@
     document.getElementById('l-loc').value=a;
     try{localStorage.setItem('prodArea',a)}catch(e){}}
   areaSel.addEventListener('change',applyArea);
-  // 메뉴: 하는 일별로 묶음. 세 번째 값(t)은 권한 부서라 그대로 둠 (계발 = 개발, DB 값은 '계발')
+  // 메뉴: 하는 일별로 묶음. 세 번째 값(t)은 권한 부서 (계발 = 개발, DB 값은 '계발')
+  //  t가 배열이면 그중 한 부서라도 볼 수 있으면 보이고, 한 부서라도 고치기 권한이 있으면 고칠 수 있음
+  //  여섯 번째 값 {tabs:[...]}는 한 화면 안의 탭. 탭마다 TABDEF의 권한 · 내용을 따름 (탭 키 = 예전 메뉴 id)
   const MENU=[
-    {g:'홈',items:[['dash','대시보드','홈',['dash','links','teams']],['notice','공지사항','홈',['notice']],['evreg','일정 등록','총무팀',['evbox']],['bot','포털 도우미','홈',['bot']]]},
+    {g:'홈',items:[['dash','대시보드','홈',['dash','links','teams']],['notice','공지사항','홈',['notice']],['bot','포털 도우미','홈',['bot']]]},
     {g:'재고',items:[['stock','완제품 재고','생산관리팀',['stockbox']],['wh','창고별 재고','홈',['whbox']],['board','자재 현황판','생산관리팀',['boardbox']],['safety','안전재고','홈',['ssbox']],['items','품목 관리','홈',['itembox']]]},
-    {g:'생산',items:[['pplan','생산 계획표 (생산팀)','생산',['pplanbox']],['pplan2','생산 계획표 · 호기 이력 (자재팀)','생산관리팀',['pplanbox']],['lotprod','생산 LOT 기록','생산',['lot']],['lotpm','자재 LOT 기록','생산관리팀',['lot'],'원자재'],
-      ['reqnew','재료 요청','생산',['reqbox']],['reqlist','재료 요청 확인','생산관리팀',['reqinbox']],['qrlabel','QR 라벨 만들기','생산',['qrlabelbox']],['qrin','일일 제품 입고현황 (QR)','생산관리팀',['qrinbox']],['trial','시험사출 (개발)','계발',['trialbox']]]},
-    {g:'출하 · 영업',items:[['order','수주 · 납기','생산관리팀',['ordbox']],['plan','출하 계획표','생산관리팀',['planbox']],['partner','거래처 관리','생산관리팀',['ptbox']]]},
-    {g:'전표 · 이카운트',items:[['slipin','입고 등록','생산관리팀',['slipbox'],'입고'],['slipsale','판매 등록','생산관리팀',['slipbox'],'판매'],['slipbuy','구매 등록','생산관리팀',['slipbox'],'구매'],
-      ['ec','이카운트에 올릴 엑셀 만들기','생산관리팀',['ecbox']],['ecards','이카운트 업무 안내','생산관리팀',['ecards']],['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']]]},
-    {g:'품질 · 고객',items:[['lotqc','불량 LOT','품질',['lot'],'불량'],['initqc','초물 LOT','품질',['lot'],'초물'],['claim','클레임 현황','고객대응',['claimbox']],['cpreg','고객 클레임 등록','고객대응',['cpbox']]]},
-    {g:'관리',items:[['acct','계정 관리','홈',['acctbox']],['audit','변경 기록','홈',['auditbox']]]}];
-  // 예전 메뉴 주소(즐겨찾기 · 북마크)는 합친 화면으로 보냄: [새 화면, 부서]
-  const ALIAS={wh_mat:['wh','wh_mat'],wh_prod:['wh','wh_prod'],wh_dev:['wh','wh_dev'],npm:['notice','생산관리팀'],nprod:['notice','생산'],nqc:['notice','품질'],ndev:['notice','계발'],nga:['notice','총무팀']};
+    {g:'생산',items:[['pplan','생산 계획표 · 호기 이력',['생산','생산관리팀'],['pplanbox']],['lot','LOT 기록',['생산','생산관리팀','품질'],['lot']],
+      ['req','재료 요청','홈',[],null,{tabs:['reqnew','reqlist']}],['qrlabel','QR 라벨 만들기','생산',['qrlabelbox']],['qrin','일일 제품 입고현황 (QR)','생산관리팀',['qrinbox']],['trial','시험사출 (개발)','계발',['trialbox']]]},
+    {g:'영업 · 고객',items:[['order','수주 · 납기','생산관리팀',['ordbox']],['plan','출하 계획표','생산관리팀',['planbox']],['partner','거래처 관리','생산관리팀',['ptbox']],
+      ['claims','클레임','홈',[],null,{tabs:['claim','cpreg']}]]},
+    {g:'전표 · 이카운트',items:[['slip','전표 등록','홈',[],null,{tabs:['slipin','slipsale','slipbuy']}],['ecount','이카운트','홈',[],null,{tabs:['ec','ecards']}],
+      ['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']]]},
+    {g:'관리',items:[['admin','계정 · 변경 기록','홈',[],null,{tabs:['acct','audit']}]]}];
+  // 탭: [탭 이름, 권한 부서, 보일 칸, 종류]
+  const TABDEF={reqnew:['요청하기','생산',['reqbox']],reqlist:['요청 확인 (자재)','생산관리팀',['reqinbox']],
+    claim:['클레임 현황','고객대응',['claimbox']],cpreg:['새 클레임 등록','고객대응',['cpbox']],
+    slipin:['입고','생산관리팀',['slipbox'],'입고'],slipsale:['판매','생산관리팀',['slipbox'],'판매'],slipbuy:['구매','생산관리팀',['slipbox'],'구매'],
+    ec:['이카운트에 올릴 엑셀 만들기','생산관리팀',['ecbox']],ecards:['이카운트 업무 안내','생산관리팀',['ecards']],
+    acct:['계정 관리','홈',['acctbox']],audit:['변경 기록','홈',['auditbox']]};
+  // 다른 화면 안에 들어간 칸의 권한 부서 (대시보드의 일정 등록 칸)
+  const SECTEAM={evbox:'총무팀'};
+  const TEAMDESC={pplan:'생산 계획과 사출기(호기)별 이력. 생산팀 · 자재팀 중 고치기 권한이 있으면 고칠 수 있습니다.',
+    lot:'원자재 · 반제품 · 완제품 · 초물 · 불량 LOT 기록. 아래 탭으로 종류를 고르세요.',
+    req:'생산이 필요한 재료를 요청하고, 자재(생산관리팀)가 확인해서 처리합니다.',claims:'고객 클레임 현황과 새 클레임 등록.',
+    slip:'이카운트에 넣을 입고 · 판매 · 구매 전표를 여러 품목 한 번에 적습니다.',ecount:'이카운트에 올릴 엑셀 만들기와 이카운트 업무 안내.',
+    admin:'계정 · 권한 관리와 변경 기록 (시스템 관리자 전용).'};
+  // 예전 메뉴 주소(즐겨찾기 · 북마크 · 화면 안 버튼)는 합친 화면으로 보냄: [새 화면, 탭 또는 부서]
+  const ALIAS={wh_mat:['wh','wh_mat'],wh_prod:['wh','wh_prod'],wh_dev:['wh','wh_dev'],npm:['notice','생산관리팀'],nprod:['notice','생산'],nqc:['notice','품질'],ndev:['notice','계발'],nga:['notice','총무팀'],
+    pplan2:['pplan'],lotprod:['lot','prod'],lotpm:['lot','원자재'],lotqc:['lot','불량'],initqc:['lot','초물'],evreg:['dash','evreg']};
+  Object.keys(TABDEF).forEach(k=>{const m=MENU.flatMap(g=>g.items).find(x=>x[5]&&x[5].tabs.includes(k)); ALIAS[k]=[m[0],k]});
   const teamName=t=>t==='계발'?'개발':t;
-  let navSub=null, noticeDept='';
-  const ITEM={}; MENU.forEach(g=>g.items.forEach(([id,label,t,show,kind])=>ITEM[id]={id,label,t,show,kind,g:g.g}));
+  const teamsOf=t=>Array.isArray(t)?t:[t];
+  let navSub=null, noticeDept='', curTab=null, curTeams=['홈'];
+  const ITEM={}; MENU.forEach(g=>g.items.forEach(([id,label,t,show,kind,o])=>ITEM[id]={id,label,t,show,kind,g:g.g,tabs:o&&o.tabs}));
+  Object.entries(TABDEF).forEach(([k,[label,t,show,kind]])=>TABDEF[k]={id:k,label,t,show,kind});
+  let lastTab={}; try{lastTab=JSON.parse(localStorage.getItem('lastTab')||'{}')||{}}catch(e){}
   const SECTIONS=['qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
   const side=document.getElementById('side');
   const mq=window.matchMedia('(max-width:860px)');
@@ -86,39 +106,62 @@
   side.addEventListener('scroll',()=>{if(phone.matches) side.querySelectorAll('.sg.open').forEach(w=>setOpen(w,false))},{passive:true});
   let curItem='dash';
   // fromPop: 뒤로/앞으로 버튼으로 온 것 (방문 기록을 새로 쌓지 않음)
+  // 권한 함수(itemOK · tabOK)는 auth.js에 있음. 로그인 전에는 모두 보임
+  const okItem=id=>typeof itemOK!=='function'||!me||itemOK(id);
+  const okTab=k=>typeof tabOK!=='function'||!me||tabOK(k);
   function go(id,fromUser,fromPop){
-    if(ALIAS[id]){navSub=ALIAS[id][1]; if(ALIAS[id][0]==='notice') noticeDept=navSub; id=ALIAS[id][0]}
-    else if(fromUser&&!fromPop){navSub=null; if(id==='notice') noticeDept=''}
-    let it=ITEM[id]||ITEM.dash; if(typeof canSee==='function'&&me&&(!canSee(it.t)||!menuOK(it.id))) it=ITEM.dash;
-    if(typeof isWorker==='function'&&isWorker()&&!workItems().includes(it.id)) it=ITEM[workItems()[0]]; curItem=it.id; team=it.t;
+    if(ALIAS[id]){navSub=ALIAS[id][1]||null; if(ALIAS[id][0]==='notice') noticeDept=navSub; id=ALIAS[id][0]}
+    else{navSub=null; if(fromUser&&!fromPop&&id==='notice') noticeDept=''}
+    let it=ITEM[id]||ITEM.dash; if(!okItem(it.id)) it=ITEM.dash;
+    if(typeof isWorker==='function'&&isWorker()&&!okItem(it.id)){const w=workItems()[0]; it=ITEM[ALIAS[w]?ALIAS[w][0]:w]||ITEM.dash; navSub=ALIAS[w]?ALIAS[w][1]:null}
+    // 탭이 있는 화면: 고른 탭 → 지난번 탭 → 볼 수 있는 첫 탭
+    let tb=null; curTab=null;
+    if(it.tabs){const vis=it.tabs.filter(okTab); curTab=vis.includes(navSub)?navSub:vis.includes(lastTab[it.id])?lastTab[it.id]:(vis.find(k=>!me||typeof canEditTeam!=='function'||canEditTeam(TABDEF[k].t))||vis[0]); tb=TABDEF[curTab];  // 처음엔 고칠 수 있는 탭부터
+      lastTab[it.id]=curTab; try{localStorage.setItem('lastTab',JSON.stringify(lastTab))}catch(e){}
+      const bar=document.getElementById('scrtabs'); bar.replaceChildren(); bar.hidden=vis.length<2;
+      vis.forEach(k=>{const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.k=k; b.setAttribute('aria-selected',k===curTab);
+        const sp=document.createElement('span'); sp.textContent=TABDEF[k].label; b.append(sp); b.onclick=()=>{if(k!==curTab) go(k,true)}; bar.append(b)})}
+    else document.getElementById('scrtabs').hidden=true;
+    if(it.id==='req'&&typeof renderReqBadges==='function') try{renderReqBadges()}catch(e){}
+    const eff=tb||it;  // 실제로 보일 내용 (탭이면 그 탭)
+    curItem=it.id; team=Array.isArray(eff.t)?eff.t[0]:eff.t; curTeams=teamsOf(eff.t);
     side.querySelectorAll('.sitem').forEach(b=>b.setAttribute('aria-current',b.dataset.m===it.id?'page':'false'));
     side.querySelectorAll('.sg').forEach(w=>{const cur=w.dataset.g===it.g; w.classList.toggle('has-cur',cur);
       if(!mq.matches){if(cur){openG.add(it.g);saveOpen()} setOpen(w,openG.has(w.dataset.g))}});
-    SECTIONS.forEach(x=>{const el=document.getElementById(x); if(el) el.hidden=!it.show.includes(x)});
-    document.getElementById('crumb').textContent=it.g==='홈'?it.label:`${it.g} › ${it.label}`;
-    const th=document.getElementById('teamhead'); th.hidden=it.t==='홈';
-    document.getElementById('th-name').textContent=it.label; document.getElementById('th-desc').textContent=TEAMS[it.t];
-    if(typeof isWorker==='function'&&isWorker()) document.getElementById('th-desc').textContent=it.id==='xfer'?'자재(창고)로 보낸 수량과 불량 수량을 품번·LOT별로 적고 저장하세요.':it.id==='recv'?'생산(사상반)에서 받은 수량을 품번·LOT별로 적고 저장하세요.':it.id==='reqnew'?'필요한 재료와 수량을 적고 요청하세요. 자재가 처리하면 상태가 바뀝니다.':'';
-    const nd=it.id==='notice'?noticeDept:(it.t==='홈'?'':it.t);
+    SECTIONS.forEach(x=>{const el=document.getElementById(x); if(el) el.hidden=!eff.show.includes(x)});
+    // 대시보드 안의 일정 등록 칸: 총무팀 고치기 권한이 있는 사람만
+    if(it.id==='dash'){const ev=document.getElementById('evbox'); ev.hidden=!(me&&typeof canEditTeam==='function'&&canSee('총무팀')&&canEditTeam('총무팀'))}
+    // 화면 제목 · 탭 줄은 보이는 첫 칸 바로 위로 (칸들이 index.html 여기저기에 있어서)
+    {const first=eff.show.map(x=>document.getElementById(x)).filter(el=>el&&!el.hidden).sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1)[0];
+      if(first) first.before(document.getElementById('teamhead'),document.getElementById('scrtabs'))}
+    document.getElementById('crumb').textContent=it.g==='홈'?it.label:`${it.g} › ${it.label}${tb?' › '+tb.label:''}`;
+    const th=document.getElementById('teamhead'); th.hidden=eff.t==='홈'&&!tb;
+    document.getElementById('th-name').textContent=it.label; document.getElementById('th-desc').textContent=TEAMDESC[it.id]||(Array.isArray(eff.t)?'':TEAMS[eff.t]||'');
+    if(typeof isWorker==='function'&&isWorker()) document.getElementById('th-desc').textContent=eff.id==='reqnew'?'필요한 재료와 수량을 적고 요청하세요. 자재가 처리하면 상태가 바뀝니다.':'';
+    const nd=it.id==='notice'?noticeDept:(eff.t==='홈'||Array.isArray(eff.t)?'':eff.t);
     document.getElementById('n-scope').textContent=nd?teamName(nd)+' + 전체':'전 부서';
     document.getElementById('n-team').value=nd||'전체'; if(typeof noticeTabs==='function') noticeTabs();
-    document.getElementById('prod-areawrap').hidden=it.id!=='lotprod';
-    if(it.show.includes('slipbox')) setSlipType(it.kind);
-    if(it.id==='items') try{renderItems()}catch(e){}
-    if(it.id==='hist'||it.id==='imp'||it.id==='audit') try{histOpen(it.id)}catch(e){}
-    if(it.id==='order'||it.id==='partner'||it.id==='dash') try{ordersOpen(it.id)}catch(e){}
-    if(it.id==='safety'||it.id==='board') try{safetyOpen(it.id)}catch(e){}
-    if(it.id==='wh') try{whOpen(navSub)}catch(e){}
-    if(it.id==='qrin'||it.id==='qrlabel'){const f=document.querySelector('#'+it.id+'box iframe'); if(f&&!f.getAttribute('src')) f.src=f.dataset.src; if(f) setTimeout(()=>{try{f.focus(); const s=f.contentDocument&&f.contentDocument.getElementById('scan'); if(s) s.focus()}catch(e){}},300)}
-    if(it.id==='lotprod') applyArea();
-    else if(it.show.includes('lot')){const lb=document.querySelector('#llocs button[data-l="전체"]'); if(lb) lb.click();
-      const b=document.querySelector(`#ltabs button[data-k="${it.kind||'전체'}"]`); if(b) b.click()}
+    // LOT: 생산 사람(또는 예전 '생산 LOT' 주소)은 작업장 보기, 아니면 부서에 맞는 종류 탭
+    const lotProd=it.id==='lot'&&(navSub==='prod'||(!navSub&&me&&me.team==='생산'));
+    document.getElementById('prod-areawrap').hidden=!lotProd;
+    if(eff.show.includes('slipbox')) setSlipType(eff.kind);
+    if(eff.id==='items') try{renderItems()}catch(e){}
+    if(eff.id==='hist'||eff.id==='imp'||eff.id==='audit') try{histOpen(eff.id)}catch(e){}
+    if(eff.id==='order'||eff.id==='partner'||eff.id==='dash') try{ordersOpen(eff.id)}catch(e){}
+    if(eff.id==='safety'||eff.id==='board') try{safetyOpen(eff.id)}catch(e){}
+    if(eff.id==='wh') try{whOpen(navSub)}catch(e){}
+    if(eff.id==='qrin'||eff.id==='qrlabel'){const f=document.querySelector('#'+eff.id+'box iframe'); if(f&&!f.getAttribute('src')) f.src=f.dataset.src; if(f) setTimeout(()=>{try{f.focus(); const s=f.contentDocument&&f.contentDocument.getElementById('scan'); if(s) s.focus()}catch(e){}},300)}
+    if(lotProd) applyArea();
+    else if(it.id==='lot'){const lb=document.querySelector('#llocs button[data-l="전체"]'); if(lb) lb.click();
+      const k=navSub&&navSub!=='prod'?navSub:(me&&DEFKIND[me.team])||'전체';
+      const b=document.querySelector(`#ltabs button[data-k="${k}"]`)||document.querySelector('#ltabs button[data-k="전체"]'); if(b) b.click()}
     if(typeof render==='function'&&docs) render();
-    try{localStorage.setItem('menu',it.id)}catch(e){}
+    try{localStorage.setItem('menu',curTab||it.id)}catch(e){}
     if(typeof applyPerm==='function') try{applyPerm()}catch(e){}
     if(fromUser) window.scrollTo({top:0});
-    // 주소(#화면)와 뒤로 가기: 직접 옮긴 화면만 방문 기록에 쌓음
-    if(!fromPop){const h='#'+it.id; try{if(fromUser&&location.hash!==h) history.pushState({m:it.id},'',h); else history.replaceState({m:it.id},'',h)}catch(e){}}
+    if(navSub==='evreg'&&it.id==='dash'){const ev=document.getElementById('evbox'); if(!ev.hidden) setTimeout(()=>ev.scrollIntoView({block:'start'}),50)}
+    // 주소(#화면 또는 #탭)와 뒤로 가기: 직접 옮긴 화면만 방문 기록에 쌓음
+    if(!fromPop){const h='#'+(curTab||it.id); try{if(fromUser&&location.hash!==h) history.pushState({m:it.id},'',h); else history.replaceState({m:it.id},'',h)}catch(e){}}
     if(fromUser&&typeof navRecent==='function') navRecent(it.id);
     if(typeof navMark==='function') navMark();
   }

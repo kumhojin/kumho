@@ -41,6 +41,10 @@
   function canEditTeam(t){if(!me) return false; if(t==='홈') return true; return permOf(me).teams[t]==='edit'}
   function can(k){return !!me&&permOf(me)[k]}
   // 공통 메뉴 중 권한이 필요한 것: 계정 관리 · 변경 기록 = 시스템 관리자, 거래 내역 · 자료 가져오기 = 계정 관리에서 체크한 사람
+  // 메뉴 · 탭이 이 계정에 보이는지 (core.js의 MENU · TABDEF)
+  function tabOK(k){const T=TABDEF[k]; if(!T) return false; if(!me) return true; if(isWorker()&&!workItems().includes(k)) return false; return canSee(T.t)&&menuOK(k)}
+  function itemOK(id){const it=ITEM[id]; if(!it) return false; if(!me) return true; if(it.tabs) return it.tabs.some(tabOK);
+    if(isWorker()&&!workItems().includes(id)) return false; return teamsOf(it.t).some(canSee)&&menuOK(id)}
   function menuOK(id){if(!me) return true; if(id==='acct'||id==='audit') return me.role==='admin'; if(id==='hist') return !!(can('history')||can('import')); if(id==='imp') return !!can('import'); if(id==='bot') return !!window.kumhoAIOK; if(id==='safety') return !!can('safety'); if(id==='wh') return !!(can('safety')||can('stockEdit'))&&(typeof whDeptOK!=='function'||whDeptOK()); return true}
   const LBL={edit:'수정',view:'보기',none:'숨김'};
   function findAcct(u){u=String(u||'').trim().toLowerCase(); const a=accounts.find(x=>x.data().user===u); return a?a.data():null}
@@ -68,7 +72,8 @@
       document.body.classList.toggle('worker',isWorker());
       try{renderRcAlert(); renderBell(); renderReqBadges(); renderReqs(); renderXfers(); renderRecv()}catch(e){}
       try{renderCal()}catch(e){}
-      const cur=ITEM[curItem]; if(!menuOK(curItem)||(cur&&!canSee(cur.t))||(isWorker()&&!workItems().includes(curItem))) go(isWorker()?workItems()[0]:'dash',false)}
+      if(!itemOK(curItem)||(curTab&&!tabOK(curTab))) go(isWorker()?workItems()[0]:'dash',false);
+      else if(curItem==='dash') document.getElementById('evbox').hidden=!(canSee('총무팀')&&canEditTeam('총무팀'))}
     else{L.hidden=false; document.body.classList.add('locked'); setTimeout(()=>document.getElementById('lg-user').focus(),0)}}
   const profToMe=pr=>({user:pr.username,name:pr.name,team:pr.team,role:pr.role,station:pr.station||'',perm:permOf({role:pr.role,station:pr.station,perm:pr.perm})});
   document.getElementById('lgform').addEventListener('submit',async e=>{e.preventDefault();
@@ -161,9 +166,10 @@
 
   // 권한 적용: 현재 메뉴 부서가 '보기만'이면 쓰기 막기, 공지·단가·클레임 개별 권한
   function applyPerm(){
-    const it=ITEM[curItem]||ITEM.dash;
+    // 고치기 권한: 칸마다 정한 부서(SECTEAM)가 있으면 그것, 아니면 지금 화면 · 탭의 부서 중 하나라도
+    const ro0=!me||!curTeams.some(canEditTeam);
     SECTIONS.forEach(x=>{const el=document.getElementById(x); if(!el) return;
-      let ro=!me||!canEditTeam(it.t);
+      let ro=SECTEAM[x]?(!me||!canEditTeam(SECTEAM[x])):ro0;
       if(x==='notice') ro=!can('notice');
       if(x==='dash') ro=false;
       el.classList.toggle('ro',ro);

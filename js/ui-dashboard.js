@@ -28,7 +28,7 @@
       evs.slice(0,2).forEach(x=>{const e=document.createElement('span'); e.className='ev'; e.textContent=x.title; e.title=(x.time?x.time+' ':'')+x.title; b.append(e)});
       if(evs.length>2){const e=document.createElement('span'); e.className='evmore'; e.textContent='+'+(evs.length-2); b.append(e)}
       b.setAttribute('aria-label',`${calM+1}월 ${dd}일, ${hol?hol+', ':''}${evs.length?'일정 '+evs.length+'건, ':''}${k>todayISO?'예정':list.length?'클레임 '+list.length+'건':'클레임 없음'}`);
-      b.onclick=()=>{calSel=calSel===k?null:k; renderCal()}; box.append(b)}  // 다시 누르면 선택 해제
+      b.onclick=()=>{calSel=calSel===k?null:k; const ed=document.getElementById('ev-date'); if(calSel&&ed) ed.value=k; renderCal()}; box.append(b)}  // 다시 누르면 선택 해제
     renderCalSide(by); try{renderEvAdmin()}catch(e){} try{renderCpAdmin()}catch(e){}}
   // 달력의 고객 클레임 = 클레임 현황(고객 클레임 등록으로 넣은 것 포함) · 모든 직원이 봄
   function calComplaints(){if(!me||me.role==='worker') return [];

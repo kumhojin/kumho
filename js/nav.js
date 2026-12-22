@@ -2,19 +2,28 @@
    core.js 바로 다음에 불러옴 (MENU, ITEM, go, side, groupEl을 씀). 즐겨찾기·최근은 이 기기(브라우저)에 계정별로 저장. */
 (function(){
   // 메뉴 이름에 없는 말로도 찾을 수 있게
-  const NAVKW={dash:'홈 처음 요약 달력',notice:'공지 알림 부서 공지',evreg:'일정 행사 달력 총무',bot:'AI 도우미 질문 검색',
+  const NAVKW={dash:'홈 처음 요약 달력 일정',notice:'공지 알림 부서 공지',bot:'AI 도우미 질문 검색',
     stock:'재고 완제품 제품',wh:'재고 창고 원재료 부자재 불량창고 사출공정 검사반 개발창고',board:'재고 자재 점검 현황판',safety:'재고 안전재고 부족 발주',items:'품목 품번 마스터 단가 재료',
-    pplan:'생산 계획 호기 사출기',pplan2:'생산 계획 호기 이력 사출기',lotprod:'LOT 로트 초물 현장 사상반 생산',lotpm:'LOT 로트 원자재 반제품 완제품 자재',
-    reqnew:'재료 요청 자재',reqlist:'재료 요청 확인 처리',qrlabel:'QR 라벨 인쇄 바코드',qrin:'QR 입고 입고현황 일일 제품',trial:'시험사출 시사출 개발 신규 금형',
-    order:'수주 납기 주문 발주',plan:'출하 CAN CAC 파렛트 멕시코 중국 박스',partner:'거래처 고객사 업체',
-    slipin:'전표 입고',slipsale:'전표 판매 매출',slipbuy:'전표 구매 매입',ec:'이카운트 엑셀 업로드 생산입고 판매입력',ecards:'이카운트 ERP 바로가기',hist:'거래 내역 판매 구매 이력',imp:'자료 가져오기 업로드 판매현황 재고',
-    lotqc:'불량 LOT 품질',initqc:'초물 LOT 품질 검사',claim:'클레임 고객 불량 대응',cpreg:'클레임 등록 고객',acct:'계정 직원 권한 비밀번호',audit:'변경 기록 로그 이력'};
+    pplan:'생산 계획 호기 사출기 이력',lot:'LOT 로트 원자재 반제품 완제품 초물 불량 현장 사상반',req:'재료 요청 자재 확인 처리',
+    qrlabel:'QR 라벨 인쇄 바코드',qrin:'QR 입고 입고현황 일일 제품',trial:'시험사출 시사출 개발 신규 금형',
+    order:'수주 납기 주문 발주',plan:'출하 CAN CAC 파렛트 멕시코 중국 박스',partner:'거래처 고객사 업체',claims:'클레임 고객 불량 대응 등록',
+    slip:'전표 입고 판매 구매 매출 매입',ecount:'이카운트 엑셀 업로드 생산입고 판매입력 ERP 바로가기 안내',hist:'거래 내역 판매 구매 이력',imp:'자료 가져오기 업로드 판매현황 재고',
+    admin:'계정 직원 권한 비밀번호 변경 기록 로그 이력 관리자'};
+  // 메뉴 찾기에서 바로 열 수 있는 탭 · 종류 (예전 메뉴 이름으로도 찾힘): [주소, 보일 이름, 찾을 말]
+  const NAVSUB=[['reqnew','재료 요청 › 요청하기','재료 요청'],['reqlist','재료 요청 › 요청 확인 (자재)','재료 요청 확인 처리'],
+    ['claim','클레임 › 클레임 현황','클레임 현황'],['cpreg','클레임 › 새 클레임 등록','고객 클레임 등록'],
+    ['slipin','전표 등록 › 입고','입고 등록'],['slipsale','전표 등록 › 판매','판매 등록 매출'],['slipbuy','전표 등록 › 구매','구매 등록 매입'],
+    ['ec','이카운트 › 엑셀 만들기','이카운트에 올릴 엑셀'],['ecards','이카운트 › 업무 안내','이카운트 메뉴 바로가기'],
+    ['acct','관리 › 계정 관리','계정 직원 권한'],['audit','관리 › 변경 기록','변경 기록 로그'],
+    ['lotpm','LOT 기록 › 원자재','자재 LOT'],['lotprod','LOT 기록 › 생산 (작업장)','생산 LOT 현장 사상반'],['initqc','LOT 기록 › 초물','초물 LOT'],['lotqc','LOT 기록 › 불량','불량 LOT'],
+    ['evreg','대시보드 › 일정 등록','일정 등록 행사']];
+  const subOK=k=>{if(TABDEF[k]) return typeof tabOK!=='function'||tabOK(k); if(k==='evreg') return !me||(canSee('총무팀')&&canEditTeam('총무팀')); return menuVisible(ALIAS[k][0])};
+  const canonId=x=>ALIAS[x]?ALIAS[x][0]:x;
   const navKey=k=>`kumho${k}_${(typeof me!=='undefined'&&me&&me.user)||''}`;
-  const navGet=k=>{try{const v=JSON.parse(localStorage.getItem(navKey(k))||'[]'); return Array.isArray(v)?v.filter(x=>ITEM[x]):[]}catch(e){return []}};
+  const navGet=k=>{try{const v=JSON.parse(localStorage.getItem(navKey(k))||'[]'); return Array.isArray(v)?[...new Set(v.map(canonId))].filter(x=>ITEM[x]):[]}catch(e){return []}};  // 예전 메뉴 id는 합친 화면으로
   const navSet=(k,v)=>{try{localStorage.setItem(navKey(k),JSON.stringify(v))}catch(e){}};
   const favs=()=>navGet('Fav'), recents=()=>navGet('Recent');
-  function menuVisible(id){const it=ITEM[id]; if(!it) return false; if(typeof me==='undefined'||!me) return true;
-    if(!canSee(it.t)||!menuOK(id)) return false; if(isWorker()&&!workItems().includes(id)) return false; return true}
+  function menuVisible(id){return !!ITEM[id]&&(typeof itemOK!=='function'||itemOK(id))}
   function isFav(id){return favs().includes(id)}
   function toggleFav(id){const f=favs(), i=f.indexOf(id); if(i<0) f.push(id); else f.splice(i,1); navSet('Fav',f);
     renderFavGroup(); renderQuick(); navMark(); toastMsg(i<0?`즐겨찾기에 넣었습니다: ${ITEM[id].label}`:`즐겨찾기에서 뺐습니다: ${ITEM[id].label}`)}
@@ -64,6 +73,7 @@
   const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
   const cho=s=>[...String(s)].map(c=>{const k=c.charCodeAt(0)-0xAC00; return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('');
   const norm=s=>String(s||'').toLowerCase().replace(/[\s·()]/g,'');
+  function scoreText(t,q){const L=norm(t); if(L.includes(q)) return 2; if(/^[ㄱ-ㅎ]+$/.test(q)&&cho(L).includes(q)) return 1; return 0}
   function score(id,q){const it=ITEM[id], L=norm(it.label), K=norm(NAVKW[id]||''), G=norm(it.g);
     if(L.startsWith(q)) return 4; if(L.includes(q)) return 3; if(K.includes(q)||G.includes(q)) return 2;
     if(/^[ㄱ-ㅎ]+$/.test(q)){if(cho(L).includes(q)) return 1.5; if(cho(K).includes(q)) return 1} return 0}
@@ -73,10 +83,11 @@
   const nfQ=fm.querySelector('#nf-q'), nfL=fm.querySelector('#nf-list'); let nfRows=[], nfAt=0, nfBack=null;
   function nfRender(){const q=norm(nfQ.value), vis=MENU.flatMap(g=>g.items.map(x=>x[0])).filter(menuVisible); nfL.replaceChildren(); nfRows=[];
     const sec=t=>{const li=document.createElement('li'); li.className='nfsec'; li.setAttribute('role','presentation'); li.textContent=t; nfL.append(li)};
-    const row=id=>{const it=ITEM[id], li=document.createElement('li'); li.className='nfrow'; li.setAttribute('role','option'); li.id='nf-'+nfRows.length;
+    const row=(id,sub)=>{const it=sub?{label:sub[1],g:'바로 가기'}:ITEM[id], li=document.createElement('li'); li.className='nfrow'; li.setAttribute('role','option'); li.id='nf-'+nfRows.length;
       const go1=document.createElement('button'); go1.type='button'; go1.className='nfgo'; go1.tabIndex=-1;
       const b=document.createElement('b'); b.textContent=it.label; const sm=document.createElement('small'); sm.textContent=it.g; go1.append(b,sm);
-      go1.onclick=()=>nfOpen(id);
+      go1.onclick=()=>nfOpen(sub?sub[0]:id);
+      if(sub){li.append(go1); li.onmousemove=()=>{const i=nfRows.indexOf(sub[0]); if(i!==nfAt){nfAt=i; nfHi()}}; nfL.append(li); nfRows.push(sub[0]); return}
       const st=document.createElement('button'); st.type='button'; st.className='nfstar'; st.tabIndex=-1; const on=isFav(id); st.textContent=on?'★':'☆';
       st.setAttribute('aria-label',on?'즐겨찾기에서 빼기':'즐겨찾기에 추가'); st.onclick=e=>{e.stopPropagation(); toggleFav(id); const k=nfAt; nfRender(); nfAt=Math.min(k,nfRows.length-1); nfHi()};
       li.append(go1,st); li.onmousemove=()=>{const i=nfRows.indexOf(id); if(i!==nfAt){nfAt=i; nfHi()}}; nfL.append(li); nfRows.push(id)};
@@ -84,7 +95,9 @@
       if(f.length){sec('★ 즐겨찾기'); f.forEach(row)} if(r.length){sec('최근에 연 화면'); r.forEach(row)}
       MENU.forEach(g=>{const ids=g.items.map(x=>x[0]).filter(x=>menuVisible(x)&&!f.includes(x)&&!r.includes(x)); if(ids.length){sec(g.g); ids.forEach(row)}})}
     else{const hit=vis.map(id=>[id,score(id,q)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); hit.forEach(([id])=>row(id));
-      if(!hit.length){const li=document.createElement('li'); li.className='nfnone'; li.textContent='맞는 화면이 없습니다. 다른 말로 찾아 보세요.'; nfL.append(li)}}
+      const subs=NAVSUB.filter(x=>subOK(x[0])).map(x=>[x,scoreText(x[1]+' '+x[2],q)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+      if(subs.length){sec('화면 안의 탭 · 종류'); subs.slice(0,6).forEach(([x])=>row(null,x))}
+      if(!hit.length&&!subs.length){const li=document.createElement('li'); li.className='nfnone'; li.textContent='맞는 화면이 없습니다. 다른 말로 찾아 보세요.'; nfL.append(li)}}
     nfAt=0; nfHi()}
   function nfHi(){nfL.querySelectorAll('.nfrow').forEach((li,i)=>{const on=i===nfAt; li.classList.toggle('on',on); li.setAttribute('aria-selected',on); if(on) li.scrollIntoView({block:'nearest'})});
     if(nfRows.length) nfQ.setAttribute('aria-activedescendant','nf-'+nfAt); else nfQ.removeAttribute('aria-activedescendant')}

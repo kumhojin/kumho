@@ -723,3 +723,9 @@ body.worker .favbtn{display:none}
   .navfind{padding-top:12px}
 }
 @media (max-width:600px){.nfhint{display:none} .sfind{min-height:36px} .quick>b{width:100%}}
+/* 한 화면 안의 탭 (합친 메뉴: 재료 요청 · 클레임 · 전표 · 이카운트 · 관리) */
+.scrtabs{gap:0;border-bottom:1px solid var(--line);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.scrtabs button{display:flex;align-items:center;gap:6px;background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 16px;font-size:15px;font-weight:600;white-space:nowrap;flex:none}
+.scrtabs button:hover{color:var(--ink)}
+.scrtabs button[aria-selected="true"]{background:transparent;color:var(--ink);border-bottom-color:var(--accent)}
+@media (max-width:600px){.scrtabs button{padding:10px 12px;font-size:14px;min-height:44px}}
