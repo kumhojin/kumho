@@ -19,7 +19,7 @@
       const sb=SB(); if(!sb){st.textContent='서버에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.'; st.className='status bad'; return}
       const kind=(form.querySelector('input[name="tm-kind"]:checked')||{}).value||'';
       btn.disabled=true; st.textContent='보내는 중…';
-      try{const r=await sb.rpc('team_message_send',{p_name:name,p_dept:$('tm-dept').value,p_kind:kind,p_contact:$('tm-contact').value.trim(),p_body:body,p_trap:$('tm-trap').value});
+      try{const r=await sb.rpc('team_message_send',{p_name:name,p_dept:$('tm-dept').value,p_kind:kind,p_contact:'',p_body:body,p_trap:$('tm-trap').value});
         if(r.error) throw r.error;
         try{localStorage.setItem('tmLast',String(Date.now()))}catch(x){}
         $('tm-body').value=''; st.textContent='보냈습니다. 업무개선팀이 확인하고 연락드릴게요.'; st.className='status good'}
@@ -46,7 +46,7 @@
       top.append(who,kind,when);
       const body=document.createElement('p'); body.className='msgbody'; body.textContent=r.body;
       const meta=document.createElement('div'); meta.className='msgmeta';
-      meta.textContent=(r.contact?`연락처 ${r.contact}`:'연락처 없음')+(r.sender_uid?' · 로그인한 계정에서 보냄':'')+(r.handled_by?` · ${r.status} (${r.handled_by}, ${fmt(r.handled_at)})`:'');
+      meta.textContent=[r.contact?`연락처 ${r.contact}`:'',r.sender_uid?'로그인한 계정에서 보냄':'',r.handled_by?`${r.status} (${r.handled_by}, ${fmt(r.handled_at)})`:''].filter(Boolean).join(' · ');meta.hidden=!meta.textContent;
       const memo=document.createElement('textarea'); memo.rows=2; memo.maxLength=1000; memo.placeholder='처리 메모 (관리자만 봄)'; memo.value=r.memo||''; memo.setAttribute('aria-label',`${r.name} 메시지 처리 메모`);
       const row=document.createElement('div'); row.className='row';
       STATES.forEach(s=>{const b=document.createElement('button'); b.type='button'; b.textContent=s==='새 메시지'?'새 메시지로':s;

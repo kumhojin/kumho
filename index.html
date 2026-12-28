@@ -56,7 +56,6 @@
       <label for="tm-name">이름<input id="tm-name" maxlength="30" required></label>
       <label for="tm-dept">부서<select id="tm-dept"><option value="">고르기</option><option>생산</option><option>자재 · 생산관리팀</option><option>품질</option><option>개발</option><option>총무팀</option><option>본사</option><option>기타</option></select></label>
     </div>
-    <label for="tm-contact">연락처 (선택 · 내선이나 휴대폰)<input id="tm-contact" maxlength="40" inputmode="tel"></label>
     <label for="tm-body">내용<textarea id="tm-body" rows="5" maxlength="1000" required placeholder="예) 품질팀 김OO입니다. 사이트 계정을 만들어 주세요."></textarea></label>
     <input type="text" id="tm-trap" name="website" tabindex="-1" autocomplete="off" class="tmtrap" aria-hidden="true">
     <button type="submit" id="tm-send">보내기</button>
@@ -84,7 +83,7 @@
 
   <section class="panel" id="msgbox" aria-labelledby="h-msg" hidden>
     <h2 id="h-msg">업무개선팀 메시지 <span class="tag" id="msg-count"></span></h2>
-    <p class="hint">로그인 화면의 '업무개선팀과 대화'로 들어온 메시지입니다. 보낸 사람은 답을 볼 수 없으니, 적힌 연락처로 직접 연락하세요. 처리 메모는 관리자만 봅니다.</p>
+    <p class="hint">로그인 화면의 '업무개선팀과 대화'로 들어온 메시지입니다. 보낸 사람은 답을 볼 수 없으니, 이름 · 부서를 보고 직접 연락하세요. 처리 메모는 관리자만 봅니다.</p>
     <div class="tabs" role="tablist" id="msg-filter" aria-label="메시지 상태"></div>
     <div class="status" id="msg-status"></div>
     <ul class="msglist" id="msg-list"></ul>
@@ -814,7 +813,7 @@
 <script src="js/ui-orders.js?v=20261215d"></script>
 <script src="js/ui-warehouse.js?v=20261222a"></script>
 <script src="js/freshness.js?v=20261215b"></script><script src="js/ui-safety.js?v=20261215b"></script><script src="js/ui-apikeys.js?v=20261215a"></script><script src="js/ui-aiwork.js?v=20261215a"></script>
-<script src="js/ui-messages.js?v=20261228a"></script>
+<script src="js/ui-messages.js?v=20261228b"></script>
 <script src="js/boot.js?v=20261228a"></script>
 
 </body></html>
