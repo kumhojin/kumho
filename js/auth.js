@@ -45,7 +45,7 @@
   function tabOK(k){const T=TABDEF[k]; if(!T) return false; if(!me) return true; if(isWorker()&&!workItems().includes(k)) return false; return canSee(T.t)&&menuOK(k)}
   function itemOK(id){const it=ITEM[id]; if(!it) return false; if(!me) return true; if(it.tabs) return it.tabs.some(tabOK);
     if(isWorker()&&!workItems().includes(id)) return false; return teamsOf(it.t).some(canSee)&&menuOK(id)}
-  function menuOK(id){if(!me) return true; if(id==='acct'||id==='audit') return me.role==='admin'; if(id==='hist') return !!(can('history')||can('import')); if(id==='imp') return !!can('import'); if(id==='bot') return !!window.kumhoAIOK; if(id==='safety') return !!can('safety'); if(id==='wh') return !!(can('safety')||can('stockEdit'))&&(typeof whDeptOK!=='function'||whDeptOK()); return true}
+  function menuOK(id){if(!me) return true; if(id==='acct'||id==='audit'||id==='msgs') return me.role==='admin'; if(id==='hist') return !!(can('history')||can('import')); if(id==='imp') return !!can('import'); if(id==='bot') return !!window.kumhoAIOK; if(id==='safety') return !!can('safety'); if(id==='wh') return !!(can('safety')||can('stockEdit'))&&(typeof whDeptOK!=='function'||whDeptOK()); return true}
   const LBL={edit:'수정',view:'보기',none:'숨김'};
   function findAcct(u){u=String(u||'').trim().toLowerCase(); const a=accounts.find(x=>x.data().user===u); return a?a.data():null}
   // 로그인은 하루 한 번: 같은 날(이 기기) 동안 유지, 날짜가 바뀌면 다시 로그인
@@ -68,7 +68,7 @@
   function applyLogin(){const L=document.getElementById('login'); myId=me?me.user:null; if(!me){document.body.classList.remove('worker'); try{document.getElementById('bell').hidden=true;document.getElementById('bellpanel').hidden=true}catch(e){}}
     if(me){L.hidden=true; document.body.classList.remove('locked'); applyPerm();
       document.getElementById('who-name').textContent=`${me.name} · ${me.role==='worker'?(me.station==='생산'?'생산 작업자':me.station==='사상반'?'생산 사상반':'자재 작업자'):(me.team||'')}${me.role==='admin'?' · 시스템 관리자':isMgrAcct(me)?' · 관리자':isExecAcct(me)?' · '+me.perm.title:isLeadAcct(me)?' · 팀장':''}`;
-      refreshMenu();
+      refreshMenu(); if(typeof msgTick==='function') setTimeout(()=>{try{msgTick()}catch(e){}},500);
       document.body.classList.toggle('worker',isWorker());
       try{renderRcAlert(); renderBell(); renderReqBadges(); renderReqs(); renderXfers(); renderRecv()}catch(e){}
       try{renderCal()}catch(e){}

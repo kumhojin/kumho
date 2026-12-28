@@ -47,20 +47,20 @@
       ['claims','클레임','홈',[],null,{tabs:['claim','cpreg']}]]},
     {g:'전표 · 이카운트',items:[['slip','전표 등록','홈',[],null,{tabs:['slipin','slipsale','slipbuy']}],['ecount','이카운트','홈',[],null,{tabs:['ec','ecards']}],
       ['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']]]},
-    {g:'관리',items:[['admin','계정 · 변경 기록','홈',[],null,{tabs:['acct','audit']}]]}];
+    {g:'관리',items:[['admin','계정 · 기록 · 메시지','홈',[],null,{tabs:['acct','audit','msgs']}]]}];
   // 탭: [탭 이름, 권한 부서, 보일 칸, 종류]
   const TABDEF={reqnew:['요청하기','생산',['reqbox']],reqlist:['요청 확인 (자재)','생산관리팀',['reqinbox']],
     claim:['클레임 현황','고객대응',['claimbox']],cpreg:['새 클레임 등록','고객대응',['cpbox']],
     slipin:['입고','생산관리팀',['slipbox'],'입고'],slipsale:['판매','생산관리팀',['slipbox'],'판매'],slipbuy:['구매','생산관리팀',['slipbox'],'구매'],
     ec:['이카운트에 올릴 엑셀 만들기','생산관리팀',['ecbox']],ecards:['이카운트 업무 안내','생산관리팀',['ecards']],
-    acct:['계정 관리','홈',['acctbox']],audit:['변경 기록','홈',['auditbox']]};
+    acct:['계정 관리','홈',['acctbox']],audit:['변경 기록','홈',['auditbox']],msgs:['업무개선팀 메시지','홈',['msgbox']]};
   // 다른 화면 안에 들어간 칸의 권한 부서 (대시보드의 일정 등록 칸)
   const SECTEAM={evbox:'총무팀'};
   const TEAMDESC={pplan:'생산 계획과 사출기(호기)별 이력. 생산팀 · 자재팀 중 고치기 권한이 있으면 고칠 수 있습니다.',
     lot:'원자재 · 반제품 · 완제품 · 초물 · 불량 LOT 기록. 아래 탭으로 종류를 고르세요.',
     req:'생산이 필요한 재료를 요청하고, 자재(생산관리팀)가 확인해서 처리합니다.',claims:'고객 클레임 현황과 새 클레임 등록.',
     slip:'이카운트에 넣을 입고 · 판매 · 구매 전표를 여러 품목 한 번에 적습니다.',ecount:'이카운트에 올릴 엑셀 만들기와 이카운트 업무 안내.',
-    admin:'계정 · 권한 관리와 변경 기록 (시스템 관리자 전용).'};
+    admin:'계정 · 권한 관리, 변경 기록, 로그인 화면에서 온 업무개선팀 메시지 (시스템 관리자 전용).'};
   // 예전 메뉴 주소(즐겨찾기 · 북마크 · 화면 안 버튼)는 합친 화면으로 보냄: [새 화면, 탭 또는 부서]
   const ALIAS={wh_mat:['wh','wh_mat'],wh_prod:['wh','wh_prod'],wh_dev:['wh','wh_dev'],npm:['notice','생산관리팀'],nprod:['notice','생산'],nqc:['notice','품질'],ndev:['notice','계발'],nga:['notice','총무팀'],
     pplan2:['pplan'],lotprod:['lot','prod'],lotpm:['lot','원자재'],lotqc:['lot','불량'],initqc:['lot','초물'],evreg:['dash','evreg']};
@@ -71,7 +71,7 @@
   const ITEM={}; MENU.forEach(g=>g.items.forEach(([id,label,t,show,kind,o])=>ITEM[id]={id,label,t,show,kind,g:g.g,tabs:o&&o.tabs}));
   Object.entries(TABDEF).forEach(([k,[label,t,show,kind]])=>TABDEF[k]={id:k,label,t,show,kind});
   let lastTab={}; try{lastTab=JSON.parse(localStorage.getItem('lastTab')||'{}')||{}}catch(e){}
-  const SECTIONS=['qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
+  const SECTIONS=['msgbox','qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
   const side=document.getElementById('side');
   const mq=window.matchMedia('(max-width:860px)');
   let openG=new Set(); try{JSON.parse(localStorage.getItem('openGroups')||'[]').forEach(x=>openG.add(x))}catch(e){}
@@ -123,6 +123,7 @@
         const sp=document.createElement('span'); sp.textContent=TABDEF[k].label; b.append(sp); b.onclick=()=>{if(k!==curTab) go(k,true)}; bar.append(b)})}
     else document.getElementById('scrtabs').hidden=true;
     if(it.id==='req'&&typeof renderReqBadges==='function') try{renderReqBadges()}catch(e){}
+    if(it.id==='admin'&&typeof msgBadges==='function') try{msgBadges()}catch(e){}
     const eff=tb||it;  // 실제로 보일 내용 (탭이면 그 탭)
     curItem=it.id; team=Array.isArray(eff.t)?eff.t[0]:eff.t; curTeams=teamsOf(eff.t);
     side.querySelectorAll('.sitem').forEach(b=>b.setAttribute('aria-current',b.dataset.m===it.id?'page':'false'));
@@ -147,6 +148,7 @@
     if(eff.show.includes('slipbox')) setSlipType(eff.kind);
     if(eff.id==='items') try{renderItems()}catch(e){}
     if(eff.id==='hist'||eff.id==='imp'||eff.id==='audit') try{histOpen(eff.id)}catch(e){}
+    if(eff.id==='msgs') try{msgsOpen()}catch(e){}
     if(eff.id==='order'||eff.id==='partner'||eff.id==='dash') try{ordersOpen(eff.id)}catch(e){}
     if(eff.id==='safety'||eff.id==='board') try{safetyOpen(eff.id)}catch(e){}
     if(eff.id==='wh') try{whOpen(navSub)}catch(e){}

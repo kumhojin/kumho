@@ -36,6 +36,7 @@
 | 게시판 | `ui-board.js` | `docs`(notices) |
 | 도우미 | `ui-bot.js` | — |
 | 공통 · 시작 | `core.js`(메뉴 목록 `MENU`), `boot.js`, `theme.js` | — |
+| 업무개선팀과 대화 (로그인 화면 오른쪽 보내기 · 관리 › 업무개선팀 메시지) | `ui-messages.js` | `team_messages` (보내기는 `team_message_send` 함수만, 읽기 · 처리는 관리자만) |
 | 메뉴 찾기 · 즐겨찾기 · 최근 화면 · 부서별 공지 탭 | `nav.js` | 이 기기 localStorage (계정별) |
 
 `docs` 테이블은 `col`(종류) + `data`(JSON) 형태로 여러 종류의 자료를 함께 보관합니다.
