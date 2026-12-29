@@ -5,7 +5,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@500;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261228a">
+<link rel="stylesheet" href="css/app.css?v=20261229a">
 
 <script>document.body.classList.add('locked')</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="khmark" viewBox="0 0 290 202"><path fill="#F2C443" fill-rule="evenodd" d="M0 0H136V20L172 0H290V70L276 94L290 118V202H192L148 158L136 168V202H0Z M52 51H88V81H192V51H228V145H192V121H88V145H52Z"/></symbol></svg>
@@ -698,10 +698,101 @@
     </form>
     <datalist id="pt-dl"></datalist>
     <div class="row"><input id="od-q" class="grow" placeholder="거래처 · 품목 · 주문 번호로 찾기" autocomplete="off">
-      <div class="tabs" role="tablist" id="od-tabs"><button type="button" role="tab" data-f="open" aria-selected="true">진행 중</button><button type="button" role="tab" data-f="late" aria-selected="false">납기 지남</button><button type="button" role="tab" data-f="week" aria-selected="false">7일 안 납기</button><button type="button" role="tab" data-f="done" aria-selected="false">끝난 것</button><button type="button" role="tab" data-f="all" aria-selected="false">전체</button></div></div>
+      <div class="tabs" role="tablist" id="od-tabs"><button type="button" role="tab" data-f="open" aria-selected="true">진행 중</button><button type="button" role="tab" data-f="late" aria-selected="false">납기 지남</button><button type="button" role="tab" data-f="week" aria-selected="false">7일 안 납기</button><button type="button" role="tab" data-f="bill" aria-selected="false">계산서 · 수금 남음</button><button type="button" role="tab" data-f="done" aria-selected="false">끝난 것</button><button type="button" role="tab" data-f="all" aria-selected="false">전체</button></div></div>
     <div class="status" id="od-lstatus"></div>
     <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>납기</th><th>거래처</th><th>품목코드</th><th>품목명 · 규격</th><th class="num">주문</th><th class="num">출하</th><th class="num">남음</th><th>상태</th><th>메모</th><th></th></tr></thead><tbody id="od-list"></tbody></table></div>
     <div class="empty" id="od-empty">해당하는 수주가 없습니다.</div>
+  </section>
+
+  <section class="panel" id="fillbox" aria-labelledby="h-fill" hidden>
+    <h2 id="h-fill">고객 재고 채우기 <span class="tag" id="fl-asof"></span></h2>
+    <p class="hint">거래처 관리에서 주문 방식이 '재고 채워주기'인 고객입니다. 고객이 알려 준 재고와 약속한 최소 · 최대, 최근 30일 판매를 보고 보낼 양을 제안합니다. 고객 재고를 알면 최대까지 채우고, 모르면 하루 평균 판매 × 7일을 제안합니다.</p>
+    <div class="row"><label class="grow">고객<select id="fl-cust"></select></label></div>
+    <p class="warn" id="fl-none" hidden>재고 채워주기 고객이 아직 없습니다. 거래처 관리에서 고객을 고르고 '주문 방식'을 '재고 채워주기'로 바꿔 주세요.</p>
+    <div class="status" id="fl-status"></div>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>품목코드</th><th>품목명 · 규격</th><th class="num">최소</th><th class="num">최대</th><th class="num">고객 재고</th><th>고객 재고 날짜</th><th class="num">최근 30일 판매</th><th class="num">우리 재고</th><th class="num">보낼 양 (제안)</th><th></th></tr></thead><tbody id="fl-list"></tbody></table></div>
+    <div class="empty" id="fl-empty" hidden>이 고객의 품목이 없습니다. 아래에서 품목을 넣어 주세요.</div>
+    <div class="status" id="fl-sum"></div>
+    <form id="fl-addform" class="row" data-write><span id="fl-addwrap" class="row grow" hidden><input id="fl-item" class="grow" placeholder="품목코드" autocomplete="off" aria-label="넣을 품목코드"><input id="fl-min" type="number" min="0" placeholder="최소" style="width:100px" aria-label="최소"><input id="fl-max" type="number" min="0" placeholder="최대" style="width:100px" aria-label="최대"><button type="submit">품목 넣기</button></span></form>
+    <details id="fl-pastewrap" hidden><summary>고객이 보내 준 재고 한꺼번에 넣기</summary>
+      <p class="hint">엑셀에서 품목코드와 수량 두 칸을 복사해 붙여넣으세요. 고객 재고 날짜는 오늘로 바뀝니다.</p>
+      <textarea id="fl-paste" rows="5" placeholder="20010794	12000&#10;20010859	8100"></textarea><button type="button" id="fl-pastego">넣기</button></details>
+  </section>
+
+  <section class="panel" id="lotstockbox" aria-labelledby="h-ls" hidden>
+    <h2 id="h-ls">LOT별 재고 · 보관기한 <span class="tag" id="ls-asof"></span></h2>
+    <p class="hint">제품창고 재고를 가져온 생산입고의 최근 LOT부터 채워 나눠 봅니다 (먼저 만든 것부터 나갔다고 보고 계산한 값). LOT 만든 날 = 그 LOT의 첫 생산입고 날짜. 보관기한은 12개월: 11개월이 넘으면 경고, 12개월이 넘으면 출하 금지입니다.</p>
+    <div class="row"><input id="ls-q" class="grow" placeholder="품목코드 · 품목명 · LOT로 찾기" autocomplete="off"><button type="button" class="ghost" id="ls-reload">다시 계산</button></div>
+    <div class="tabs" role="tablist" id="ls-tabs" aria-label="보관 상태"></div>
+    <div class="status" id="ls-status"></div><div class="status" id="ls-sum"></div>
+    <p class="warn" id="ls-hint" hidden>'만든 날 모름'은 가져온 생산입고보다 먼저 들어온 재고입니다. 자료 가져오기에서 생산입고를 1년 이상 넣으면 정확해집니다.</p>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>품목코드</th><th>품목명 · 규격</th><th>LOT</th><th class="num">수량</th><th>만든 날</th><th class="num">지난 기간</th><th>상태</th></tr></thead><tbody id="ls-list"></tbody></table></div>
+    <div class="empty" id="ls-empty" hidden>해당하는 LOT가 없습니다.</div>
+  </section>
+
+  <section class="panel" id="cyclebox" aria-labelledby="h-cc" hidden>
+    <h2 id="h-cc">재고 실사 (순환)</h2>
+    <p class="hint">날마다 몇 품목만 실제로 세서 이카운트 재고와 비교합니다. 오늘 셀 품목을 누르면 칸이 채워집니다. 차이가 2% 이내면 맞은 것으로 셉니다.</p>
+    <div class="quick"><b>오늘 셀 품목</b><div class="qlist" id="cc-picks"></div></div>
+    <form id="cc-form" class="frbform" data-write>
+      <div class="g4"><label>품목코드<input id="cc-item" required autocomplete="off"></label><label>창고<select id="cc-wh"></select></label><label>위치 (선택)<input id="cc-loc" maxlength="40" placeholder="예: 3열 2단"></label><label>센 수량<input id="cc-qty" type="number" required></label></div>
+      <label>메모 (선택)<input id="cc-memo" maxlength="300"></label>
+      <div class="row" style="justify-content:space-between"><span class="status" id="cc-ec"></span><button type="submit">저장</button></div>
+    </form>
+    <div class="status" id="cc-status"></div><div class="status" id="cc-acc"></div>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>센 날</th><th>품목코드</th><th>품목명 · 규격</th><th>창고 · 위치</th><th class="num">센 수량</th><th class="num">이카운트</th><th class="num">차이</th><th>센 사람</th><th>메모</th></tr></thead><tbody id="cc-list"></tbody></table></div>
+    <div class="empty" id="cc-empty" hidden>아직 센 기록이 없습니다.</div>
+  </section>
+
+  <section class="panel" id="purbox" aria-labelledby="h-pu" hidden>
+    <h2 id="h-pu">구매 기록 <span class="tag">자재 발주 → 전무 · 사장 승인 (발주 전이든 후든)</span></h2>
+    <form id="pu-form" class="frbform" data-write>
+      <div class="g4"><label>일자<input id="pu-date" type="date" required></label><label class="wide">거래처<input id="pu-partner" list="pt-dl" required autocomplete="off"></label><label>입고창고<input id="pu-wh" maxlength="30" placeholder="원재료창고 등"></label>
+        <label>품목코드<input id="pu-item" autocomplete="off"></label><label>품목명<input id="pu-name" required></label><label>규격<input id="pu-spec"></label><label>수량<input id="pu-qty" type="number" min="0" step="any" required></label>
+        <label>단가<input id="pu-price" type="number" min="0" step="any"></label><label>공급가액<input id="pu-supply" type="number" min="0" step="any"></label><label>부가세<input id="pu-vat" type="number" min="0" step="any"></label><label>합계<input id="pu-total" type="number" min="0" step="any"></label></div>
+      <label>적요<input id="pu-memo" maxlength="300"></label>
+      <div class="row" style="justify-content:space-between"><span class="status" id="pu-status"></span><span><button type="button" class="ghost" id="pu-cancel" hidden>취소</button> <button type="submit" id="pu-save">발주 기록</button></span></div>
+    </form>
+    <div class="row"><input id="pu-q" class="grow" placeholder="거래처 · 품목 · 적요로 찾기" autocomplete="off"></div>
+    <div class="tabs" role="tablist" id="pu-tabs" aria-label="구매 상태"></div>
+    <div class="status" id="pu-lstatus"></div><div class="status" id="pu-sum"></div>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>일자</th><th>거래처</th><th>품목</th><th class="num">수량</th><th class="num price">단가</th><th class="num price">합계</th><th>전무 승인</th><th>사장 승인</th><th>상태</th><th>적요</th><th></th></tr></thead><tbody id="pu-list"></tbody></table></div>
+    <div class="empty" id="pu-empty" hidden>해당하는 구매 기록이 없습니다.</div>
+  </section>
+
+  <section class="panel" id="expbox" aria-labelledby="h-ex" hidden>
+    <h2 id="h-ex">경비 청구 <span class="tag">영수증 → 결재 → 경영지원팀 처리</span></h2>
+    <form id="ex-form" class="frbform">
+      <div class="g4"><label>사용한 날<input id="ex-date" type="date" required></label>
+        <label>계정과목<select id="ex-acc"><option>복리후생비 (식대 등)</option><option>여비교통비 (출장)</option><option>차량유지비 (주유 · 통행료)</option><option>소모품비</option><option>운반비</option><option>접대비</option><option>도서인쇄비</option><option>통신비</option><option>수선비</option><option>기타</option></select></label>
+        <label>결제<select id="ex-pay"><option>법인카드</option><option>개인 결제</option></select></label><label>사용처<input id="ex-vendor" maxlength="60" placeholder="가게 · 업체 이름"></label>
+        <label>금액 (부가세 포함)<input id="ex-amount" type="number" min="1" step="1" required inputmode="numeric"></label><label>부가세<input id="ex-vat" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="wide">영수증 사진<input id="ex-file" type="file" accept="image/*,application/pdf" capture="environment" required></label></div>
+      <label>무엇에 썼나요<textarea id="ex-purpose" rows="2" maxlength="500" required placeholder="예) 현대트랜시스 출장 · 점심 3명"></textarea></label>
+      <p class="hint" id="ex-line"></p>
+      <p class="warn" id="ex-lineerr" hidden>결재선에 아직 사이트 계정이 연결되지 않은 분이 있어 청구할 수 없습니다. 관리자에게 알려 주세요.</p>
+      <div class="row" style="justify-content:space-between"><span class="status" id="ex-status"></span><button type="submit" id="ex-send">청구하기</button></div>
+    </form>
+    <div class="tabs" role="tablist" id="ex-tabs" aria-label="경비 청구 보기"></div>
+    <div class="status" id="ex-lstatus"></div>
+    <ul class="msglist" id="ex-list"></ul>
+  </section>
+
+  <section class="panel" id="monthbox" aria-labelledby="h-mo" hidden>
+    <h2 id="h-mo">월별 합계 <span class="tag">구매 · 경비</span></h2>
+    <div class="row"><label>연도<select id="mo-year"></select></label></div>
+    <div class="status" id="mo-status"></div>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>월</th><th class="num">구매 (원)</th><th class="num">경비 (원)</th><th class="num">합계 (원)</th></tr></thead><tbody id="mo-list"></tbody></table></div>
+    <div class="g2c"><div><h3>구매 많은 거래처</h3><ol id="mo-sup"></ol></div><div><h3>경비 계정과목</h3><ol id="mo-acc"></ol></div></div>
+  </section>
+
+  <section class="panel" id="aprbox" aria-labelledby="h-apr" hidden>
+    <h2 id="h-apr">결재선 <span class="tag">조직도</span></h2>
+    <p class="hint">자리마다 사이트 계정을 연결하세요. 경비 결재와 구매 승인은 여기 연결된 계정이 합니다. 이름은 데이터베이스에만 저장됩니다.</p>
+    <div class="status" id="apr-status"></div>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>자리</th><th>이름</th><th>사이트 계정</th><th></th></tr></thead><tbody id="apr-list"></tbody></table></div>
+    <h3>부서별 경비 결재 순서</h3>
+    <div class="scroll"><table class="rules sliplist ordtable"><thead><tr><th>사이트 부서</th><th>조직도 팀</th><th>결재 순서</th></tr></thead><tbody id="apr-lines"></tbody></table></div>
   </section>
 
   <section class="panel" id="ptbox" aria-labelledby="h-pt">
@@ -716,6 +807,8 @@
         <label>담당자<input id="pt-contact" maxlength="40"></label>
         <label>전화<input id="pt-phone" maxlength="40" inputmode="tel"></label>
         <label>이메일<input id="pt-email" maxlength="80" type="email"></label>
+        <label>주문 방식<select id="pt-otype"><option value="">(정하지 않음)</option><option value="fill">재고 채워주기 (우리가 보고 채움)</option><option value="request">요청 출하 (요청한 것만 보냄)</option></select></label>
+        <label>주문 오는 곳<input id="pt-channel" maxlength="60" placeholder="메일 발주서 · 고객 포털 · 전화 등"></label>
         <label class="nowrap" style="align-self:end"><input type="checkbox" id="pt-active" checked style="width:auto"> 거래 중</label>
       </div>
       <label>주소<input id="pt-addr" maxlength="200"></label>
@@ -795,8 +888,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script src="js/supabase-client.js?v=20261023b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="js/core.js?v=20261228a"></script>
-<script src="js/nav.js?v=20261228a"></script>
+<script src="js/core.js?v=20261229a"></script>
+<script src="js/nav.js?v=20261229a"></script>
 <script src="js/ui-inventory.js?v=20261023b"></script>
 <script src="js/ui-shipping.js?v=20261215e"></script>
 <script src="js/ui-ecount.js?v=20261023b"></script>
@@ -806,14 +899,19 @@
 <script src="js/ui-claims.js?v=20261023b"></script>
 <script src="js/ui-trials.js?v=20261221a"></script>
 <script src="js/ui-dashboard.js?v=20261222b"></script>
-<script src="js/auth.js?v=20261228a"></script>
+<script src="js/auth.js?v=20261229a"></script>
 <script src="js/ui-board.js?v=20261023b"></script>
 <script src="js/ui-bot.js?v=20261221a"></script>
 <script src="js/ui-history.js?v=20261023b"></script>
-<script src="js/ui-orders.js?v=20261215d"></script>
+<script src="js/ui-orders.js?v=20261229a"></script>
 <script src="js/ui-warehouse.js?v=20261222a"></script>
 <script src="js/freshness.js?v=20261215b"></script><script src="js/ui-safety.js?v=20261215b"></script><script src="js/ui-apikeys.js?v=20261215a"></script><script src="js/ui-aiwork.js?v=20261215a"></script>
 <script src="js/ui-messages.js?v=20261228b"></script>
-<script src="js/boot.js?v=20261228a"></script>
+<script src="js/ui-approvers.js?v=20261229a"></script>
+<script src="js/ui-fill.js?v=20261229a"></script>
+<script src="js/ui-lotstock.js?v=20261229a"></script>
+<script src="js/ui-purchase.js?v=20261229a"></script>
+<script src="js/ui-expense.js?v=20261229a"></script>
+<script src="js/boot.js?v=20261229a"></script>
 
 </body></html>

@@ -36,6 +36,11 @@
 | 게시판 | `ui-board.js` | `docs`(notices) |
 | 도우미 | `ui-bot.js` | — |
 | 공통 · 시작 | `core.js`(메뉴 목록 `MENU`), `boot.js`, `theme.js` | — |
+| 고객 재고 채우기 (재고 채워주기 고객: 최소 · 최대 · 고객 재고 → 보낼 양 제안 → 수주) | `ui-fill.js` | `customer_stock`, `partners.order_type` |
+| LOT별 재고 · 보관기한 (12개월: 11개월 경고 · 12개월 출하 금지) · 재고 실사 (순환) | `ui-lotstock.js` | `ec_lines`(생산입고) + `stock_wh`, `cycle_counts` |
+| 구매 기록 (자재 발주 → 전무 · 사장 승인, 전이든 후든) · 월별 합계 | `ui-purchase.js` | `purchases` (승인은 `purchase_approve` 함수로만) |
+| 경비 청구 (영수증 → 조직도 결재선 → 경영지원팀 처리) | `ui-expense.js` | `expenses` + 비공개 저장소 `receipts` (넣기 · 결재 · 처리는 함수로만) |
+| 결재선 (관리 › 결재선: 자리마다 사이트 계정 연결) | `ui-approvers.js` | `approval_roles`, `approval_lines` (사람 이름은 DB에만) |
 | 업무개선팀과 대화 (로그인 화면 오른쪽 보내기 · 관리 › 업무개선팀 메시지) | `ui-messages.js` | `team_messages` (보내기는 `team_message_send` 함수만, 읽기 · 처리는 관리자만) |
 | 메뉴 찾기 · 즐겨찾기 · 최근 화면 · 부서별 공지 탭 | `nav.js` | 이 기기 localStorage (계정별) |
 

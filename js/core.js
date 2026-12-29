@@ -40,27 +40,28 @@
   //  여섯 번째 값 {tabs:[...]}는 한 화면 안의 탭. 탭마다 TABDEF의 권한 · 내용을 따름 (탭 키 = 예전 메뉴 id)
   const MENU=[
     {g:'홈',items:[['dash','대시보드','홈',['dash','links','teams']],['notice','공지사항','홈',['notice']],['bot','포털 도우미','홈',['bot']]]},
-    {g:'재고',items:[['stock','완제품 재고','생산관리팀',['stockbox']],['wh','창고별 재고','홈',['whbox']],['board','자재 현황판','생산관리팀',['boardbox']],['safety','안전재고','홈',['ssbox']],['items','품목 관리','홈',['itembox']]]},
+    {g:'재고',items:[['stock','완제품 재고','생산관리팀',['stockbox']],['wh','창고별 재고','홈',['whbox']],['board','자재 현황판','생산관리팀',['boardbox']],['lotstock','LOT별 재고 · 보관기한','생산관리팀',['lotstockbox']],['cycle','재고 실사 (순환)','생산관리팀',['cyclebox']],['safety','안전재고','홈',['ssbox']],['items','품목 관리','홈',['itembox']]]},
     {g:'생산',items:[['pplan','생산 계획표 · 호기 이력',['생산','생산관리팀'],['pplanbox']],['lot','LOT 기록',['생산','생산관리팀','품질'],['lot']],
       ['req','재료 요청','홈',[],null,{tabs:['reqnew','reqlist']}],['qrlabel','QR 라벨 만들기','생산',['qrlabelbox']],['qrin','일일 제품 입고현황 (QR)','생산관리팀',['qrinbox']],['trial','시험사출 (개발)','계발',['trialbox']]]},
-    {g:'영업 · 고객',items:[['order','수주 · 납기','생산관리팀',['ordbox']],['plan','출하 계획표','생산관리팀',['planbox']],['partner','거래처 관리','생산관리팀',['ptbox']],
+    {g:'영업 · 고객',items:[['order','수주 · 납기','생산관리팀',['ordbox']],['fill','고객 재고 채우기','생산관리팀',['fillbox']],['plan','출하 계획표','생산관리팀',['planbox']],['partner','거래처 관리','생산관리팀',['ptbox']],
       ['claims','클레임','홈',[],null,{tabs:['claim','cpreg']}]]},
     {g:'전표 · 이카운트',items:[['slip','전표 등록','홈',[],null,{tabs:['slipin','slipsale','slipbuy']}],['ecount','이카운트','홈',[],null,{tabs:['ec','ecards']}],
       ['hist','거래 내역','홈',['histbox']],['imp','자료 가져오기','홈',['impbox']]]},
-    {g:'관리',items:[['admin','계정 · 기록 · 메시지','홈',[],null,{tabs:['acct','audit','msgs']}]]}];
+    {g:'구매 · 경비',items:[['purchase','구매 기록','홈',['purbox']],['expense','경비 청구','홈',['expbox']],['monthly','월별 합계','홈',['monthbox']]]},
+    {g:'관리',items:[['admin','계정 · 기록 · 결재선','홈',[],null,{tabs:['acct','audit','msgs','approvers']}]]}];
   // 탭: [탭 이름, 권한 부서, 보일 칸, 종류]
   const TABDEF={reqnew:['요청하기','생산',['reqbox']],reqlist:['요청 확인 (자재)','생산관리팀',['reqinbox']],
     claim:['클레임 현황','고객대응',['claimbox']],cpreg:['새 클레임 등록','고객대응',['cpbox']],
     slipin:['입고','생산관리팀',['slipbox'],'입고'],slipsale:['판매','생산관리팀',['slipbox'],'판매'],slipbuy:['구매','생산관리팀',['slipbox'],'구매'],
     ec:['이카운트에 올릴 엑셀 만들기','생산관리팀',['ecbox']],ecards:['이카운트 업무 안내','생산관리팀',['ecards']],
-    acct:['계정 관리','홈',['acctbox']],audit:['변경 기록','홈',['auditbox']],msgs:['업무개선팀 메시지','홈',['msgbox']]};
+    acct:['계정 관리','홈',['acctbox']],audit:['변경 기록','홈',['auditbox']],msgs:['업무개선팀 메시지','홈',['msgbox']],approvers:['결재선','홈',['aprbox']]};
   // 다른 화면 안에 들어간 칸의 권한 부서 (대시보드의 일정 등록 칸)
   const SECTEAM={evbox:'총무팀'};
   const TEAMDESC={pplan:'생산 계획과 사출기(호기)별 이력. 생산팀 · 자재팀 중 고치기 권한이 있으면 고칠 수 있습니다.',
     lot:'원자재 · 반제품 · 완제품 · 초물 · 불량 LOT 기록. 아래 탭으로 종류를 고르세요.',
     req:'생산이 필요한 재료를 요청하고, 자재(생산관리팀)가 확인해서 처리합니다.',claims:'고객 클레임 현황과 새 클레임 등록.',
     slip:'이카운트에 넣을 입고 · 판매 · 구매 전표를 여러 품목 한 번에 적습니다.',ecount:'이카운트에 올릴 엑셀 만들기와 이카운트 업무 안내.',
-    admin:'계정 · 권한 관리, 변경 기록, 로그인 화면에서 온 업무개선팀 메시지 (시스템 관리자 전용).'};
+    admin:'계정 · 권한 관리, 변경 기록, 로그인 화면에서 온 업무개선팀 메시지, 경비 · 구매 결재선 (시스템 관리자 전용).'};
   // 예전 메뉴 주소(즐겨찾기 · 북마크 · 화면 안 버튼)는 합친 화면으로 보냄: [새 화면, 탭 또는 부서]
   const ALIAS={wh_mat:['wh','wh_mat'],wh_prod:['wh','wh_prod'],wh_dev:['wh','wh_dev'],npm:['notice','생산관리팀'],nprod:['notice','생산'],nqc:['notice','품질'],ndev:['notice','계발'],nga:['notice','총무팀'],
     pplan2:['pplan'],lotprod:['lot','prod'],lotpm:['lot','원자재'],lotqc:['lot','불량'],initqc:['lot','초물'],evreg:['dash','evreg']};
@@ -71,7 +72,7 @@
   const ITEM={}; MENU.forEach(g=>g.items.forEach(([id,label,t,show,kind,o])=>ITEM[id]={id,label,t,show,kind,g:g.g,tabs:o&&o.tabs}));
   Object.entries(TABDEF).forEach(([k,[label,t,show,kind]])=>TABDEF[k]={id:k,label,t,show,kind});
   let lastTab={}; try{lastTab=JSON.parse(localStorage.getItem('lastTab')||'{}')||{}}catch(e){}
-  const SECTIONS=['msgbox','qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
+  const SECTIONS=['msgbox','fillbox','lotstockbox','cyclebox','purbox','expbox','monthbox','aprbox','qrinbox','qrlabelbox','whbox','ssbox','ordbox','ptbox','histbox','impbox','auditbox','evbox','cpbox','itembox','trialbox','claimbox','boardbox','acctbox','pplanbox','reqbox','reqinbox','xferbox','recvbox','reconbox','slipbox','dash','notice','bot','links','stockbox','calcbox','planbox','ecbox','lot','ecards','rules','teams'];
   const side=document.getElementById('side');
   const mq=window.matchMedia('(max-width:860px)');
   let openG=new Set(); try{JSON.parse(localStorage.getItem('openGroups')||'[]').forEach(x=>openG.add(x))}catch(e){}
@@ -149,6 +150,8 @@
     if(eff.id==='items') try{renderItems()}catch(e){}
     if(eff.id==='hist'||eff.id==='imp'||eff.id==='audit') try{histOpen(eff.id)}catch(e){}
     if(eff.id==='msgs') try{msgsOpen()}catch(e){}
+    const OPEN={fill:'fillOpen',lotstock:'lotStockOpen',cycle:'cycleOpen',purchase:'purchaseOpen',expense:'expenseOpen',monthly:'monthlyOpen',approvers:'approversOpen'};
+    if(OPEN[eff.id]&&typeof window[OPEN[eff.id]]==='function') try{window[OPEN[eff.id]]()}catch(e){}
     if(eff.id==='order'||eff.id==='partner'||eff.id==='dash') try{ordersOpen(eff.id)}catch(e){}
     if(eff.id==='safety'||eff.id==='board') try{safetyOpen(eff.id)}catch(e){}
     if(eff.id==='wh') try{whOpen(navSub)}catch(e){}

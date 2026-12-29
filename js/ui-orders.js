@@ -17,13 +17,14 @@
   async function loadPartners(force){if(partners&&!force) return partners; if(ptLoading&&!force) return ptLoading;
     const sb=SB(); if(!sb) return [];
     ptLoading=(async()=>{const out=[]; for(let from=0;from<20000;from+=1000){const r=await sb.from('partners').select('*').order('name').range(from,from+999); if(r.error) break; out.push(...r.data); if(r.data.length<1000) break}
-      partners=out; ptLoading=null; const dl=$('pt-dl'); if(dl){dl.replaceChildren(); out.filter(p=>p.active!==false).forEach(p=>{const o=document.createElement('option'); o.value=p.name; o.label=p.code; dl.append(o)})} return out})();
+      partners=out; window.kumhoPartners=out; ptLoading=null; const dl=$('pt-dl'); if(dl){dl.replaceChildren(); out.filter(p=>p.active!==false).forEach(p=>{const o=document.createElement('option'); o.value=p.name; o.label=p.code; dl.append(o)})} return out})();
     return ptLoading}
+  window.kumhoLoadPartners=loadPartners;
   const ptByName=n=>(partners||[]).find(p=>p.name===n)||(partners||[]).find(p=>p.code===n);
 
   // ================= 수주 · 납기 =================
   let ordF='open', ordInit=false, ordBusy=0, ordEdit=null;
-  const ST=['접수','생산중','출하완료','취소'];
+  const ST=['접수','생산중','출하완료','계산서 발행','수금 완료','취소'];  // 접수 → 생산 · 재고 출하 → 출하 · 명세서 → 세금계산서 → 수금
   function ordFill(o){ordEdit=o&&o.id||null; o=o||{};
     $('od-no').value=o.order_no||''; $('od-date').value=o.ordered||today(); $('od-partner').value=o.partner_name||''; $('od-item').value=o.item_code||'';
     $('od-name').value=o.item_name||''; $('od-spec').value=o.spec||''; $('od-qty').value=o.qty||''; $('od-due').value=o.due||''; $('od-memo').value=o.memo||'';
@@ -33,9 +34,10 @@
     if(ordF==='open') q=q.in('status',['접수','생산중']);
     else if(ordF==='late') q=q.in('status',['접수','생산중']).lt('due',t);
     else if(ordF==='week') q=q.in('status',['접수','생산중']).gte('due',t).lte('due',plusDays(7));
-    else if(ordF==='done') q=q.in('status',['출하완료','취소']);
+    else if(ordF==='bill') q=q.in('status',['출하완료','계산서 발행']);
+    else if(ordF==='done') q=q.in('status',['수금 완료','취소']);
     const s=clean($('od-q').value); if(s) q=q.or(`partner_name.ilike.*${s}*,item_code.ilike.*${s}*,item_name.ilike.*${s}*,order_no.ilike.*${s}*`);
-    q=ordF==='done'?q.order('updated_at',{ascending:false}).limit(300):q.order('due',{ascending:true,nullsFirst:false}).order('id').limit(1000);
+    q=ordF==='done'||ordF==='bill'?q.order('updated_at',{ascending:false}).limit(300):q.order('due',{ascending:true,nullsFirst:false}).order('id').limit(1000);
     const r=await q; if(my!==ordBusy) return;
     if(r.error){st.textContent='불러오지 못했습니다: '+errMsg(r.error); return}
     tb.replaceChildren(); const ok=canOrd();
@@ -86,7 +88,7 @@
 
   // ================= 거래처 관리 =================
   let ptInit=false, ptEdit=null;
-  const PF=[['pt-code','code'],['pt-name','name'],['pt-kind','kind'],['pt-biz','biz_no'],['pt-contact','contact'],['pt-phone','phone'],['pt-email','email'],['pt-addr','address'],['pt-memo','memo']];
+  const PF=[['pt-code','code'],['pt-name','name'],['pt-kind','kind'],['pt-otype','order_type'],['pt-channel','order_channel'],['pt-biz','biz_no'],['pt-contact','contact'],['pt-phone','phone'],['pt-email','email'],['pt-addr','address'],['pt-memo','memo']];
   function ptFill(p){ptEdit=p?p.code:null; p=p||{kind:'매출'}; PF.forEach(([id,k])=>$(id).value=p[k]||''); $('pt-kind').value=p.kind||'매출'; $('pt-active').checked=p.active!==false;
     $('pt-code').readOnly=!!ptEdit; $('pt-save').textContent=ptEdit?'거래처 고치기':'거래처 추가'; $('pt-cancel').hidden=!ptEdit; $('pt-status').textContent=ptEdit?`${p.name} 고치는 중`:''; $('pt-stats').replaceChildren()}
   async function ptStats(p){const box=$('pt-stats'); box.replaceChildren(); const sb=SB(); if(!sb||!(can('history')||can('import'))) return;
@@ -99,7 +101,7 @@
     const q=$('pt-q').value.trim().toLowerCase(), showOff=$('pt-off').checked, ok=canOrd();
     const list=(partners||[]).filter(p=>(showOff||p.active!==false)&&(!q||[p.code,p.name,p.contact,p.phone,p.biz_no].some(v=>String(v||'').toLowerCase().includes(q))));
     tb.replaceChildren(); list.slice(0,300).forEach(p=>{const tr=document.createElement('tr'); if(p.active===false) tr.className='off';
-      mkTd(tr,p.code,'nowrap'); mkTd(tr,p.name); mkTd(tr,p.kind||''); mkTd(tr,p.biz_no||''); mkTd(tr,p.contact||''); mkTd(tr,p.phone||''); mkTd(tr,p.memo||'');
+      mkTd(tr,p.code,'nowrap'); mkTd(tr,p.name+(p.order_type==='fill'?' · 재고 채워주기':p.order_type==='request'?' · 요청 출하':'')); mkTd(tr,p.kind||''); mkTd(tr,p.biz_no||''); mkTd(tr,p.contact||''); mkTd(tr,p.phone||''); mkTd(tr,p.memo||'');
       const a=mkTd(tr,''); a.className='nowrap'; a.append(btn(ok?'보기 · 고치기':'보기','ghost',()=>{ptFill(p); ptStats(p); $('ptform').scrollIntoView({behavior:'smooth',block:'start'})})); tb.append(tr)});
     $('pt-empty').hidden=!!list.length; st.textContent=`${list.length}곳`+(list.length>300?' · 300곳까지만 보여 줍니다 (찾기로 좁혀 주세요)':'')}
   function ptSetup(){if(ptInit) return; ptInit=true; ptFill(null);
